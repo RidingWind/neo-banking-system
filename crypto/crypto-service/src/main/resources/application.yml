@@ -13,6 +13,12 @@ grpc:
     port: 9091
     security:
       enabled: false  # 生产启用 mTLS
+  client:
+    # 加密编排需从 key-service 拉取密钥上下文
+    key-service:
+      address: ${KEY_SERVICE_GRPC:static://localhost:9092}
+      enable-keep-alive: true
+      keep-alive-timeout: 30s
 
 # CRYPTO 配置
 crypto:
@@ -22,6 +28,22 @@ crypto:
       library-path: ${HSM_LIBRARY_PATH:}
       slot: ${HSM_SLOT:0}
       pin: ${HSM_PIN:}
+  # 加密/解密编排（详设 §2.3）
+  cipher:
+    # 三校原则：明文校验（SM3）+ 密文标签校验（GCM）+ 传输校验
+    verify-plaintext: true
+    # 密文信封魔术字节校验
+    envelope:
+      verify-magic: true
+      base64-enabled: true
+    # 防重放：Nonce 唯一性检查开关
+    nonce-reuse-check: true
+    # 签名/验签算法
+    signature-algorithm: SM2
+    hmac-algorithm: HmacSM3
+  policy:
+    # 策略白名单由 compliance 下发，本地缓存刷新
+    refresh-interval-ms: ${POLICY_REFRESH_INTERVAL_MS:60000}
 
 # 可观测性
 management:

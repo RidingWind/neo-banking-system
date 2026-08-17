@@ -1,6 +1,133 @@
+# ============================================================
+# CRYPTO 运维控制台配置（详设 §9.1）
+# 职责：密钥/证书/策略/封存/审计的 REST 运维入口，聚合下游服务
+# ============================================================
 server:
   port: 8087
+  # 运维控制台仅内网/堡垒机可达
+  address: ${OPS_BIND_ADDR:0.0.0.0}
 
 spring:
   application:
     name: crypto-ops
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+    default-property-inclusion: non_null
+
+# gRPC（运维侧发起管理调用）
+grpc:
+  client:
+    key-service:
+      address: ${KEY_SERVICE_GRPC:static://localhost:9092}
+      enable-keep-alive: true
+      keep-alive-timeout: 30s
+    cert-service:
+      address: ${CERT_SERVICE_GRPC:static://localhost:9093}
+      enable-keep-alive: true
+    compliance-service:
+      address: ${COMPLIANCE_GRPC:static://localhost:9094}
+      enable-keep-alive: true
+    audit-sign-service:
+      address: ${AUDIT_SIGN_GRPC:static://localhost:9095}
+      enable-keep-alive: true
+  server:
+    port: 9097
+
+# CRYPTO 配置
+crypto:
+  hsm:
+    provider: ${HSM_PROVIDER:software}  # software | vendor
+    vendor:
+      library-path: ${HSM_LIBRARY_PATH:}
+      slot: ${HSM_SLOT:0}
+      pin: ${HSM_PIN:}
+
+# 四权分离校验（详设 §7.1）
+fourpower:
+  enabled: ${FOURPOWER_ENABLED:true}
+  # 运维控制台默认操作者来源
+  operator-header: X-Operator-Id
+  role-header: X-Role
+  # 互斥规则
+  rbac:
+    mutual-exclusion:
+      - "W:E"
+      - "W:D"
+      - "E:D"
+      - "INITIATE:APPROVE"
+
+# 审计（详设 §5.2）
+audit:
+  enabled: true
+  # 运维操作审计 topic（由 key-service 消费/落库）
+  kafka-topic: ${AUDIT_EVENT_TOPIC:crypto-audit-event}
+  worm:
+    enabled: ${AUDIT_WORM_ENABLED:true}
+
+# 运维控制台行为
+ops:
+  # 敏感操作（创建/轮换/销毁/封存）默认需双人复核
+  dual-approval: ${OPS_DUAL_APPROVAL:true}
+  # 批量导出上限（防拖库）
+  max-export-rows: ${OPS_MAX_EXPORT_ROWS:10000}
+  # 幂等键请求头
+  idempotency-header: X-Idempotency-Key
+
+# 可观测性
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+  tracing:
+    sampling:
+      probability: 1.0
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+# 日志
+logging:
+  level:
+    com.infr.crypto: INFO
+  pattern:
+    level: "%5p [${spring.application.name},%X{traceId:-}]"
+
+---
+# 开发环境
+spring:
+  config:
+    activate:
+      on-profile: dev
+
+logging:
+  level:
+    com.infr.crypto: DEBUG
+fourpower:
+  enabled: false  # 本地联调可关闭四权校验
+
+---
+# 生产环境
+spring:
+  config:
+    activate:
+      on-profile: prod
+
+crypto:
+  hsm:
+    provider: vendor
+fourpower:
+  enabled: true
+logging:
+  level:
+    com.infr.crypto: WARN

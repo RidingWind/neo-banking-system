@@ -19,6 +19,12 @@ spring:
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
+    consumer:
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      group-id: ${KAFKA_GROUP_ID:fs-service}
+      auto-offset-reset: earliest
+      enable-auto-commit: false
   data:
     redis:
       host: ${REDIS_HOST:localhost}
@@ -67,6 +73,19 @@ fs:
   virus:
     workers: 4
     timeout-ms: 120000
+  # 传输并发线程池（FS 详设 §4.1 调度）
+  executor:
+    core-pool-size: ${FS_EXECUTOR_CORE:16}
+    max-pool-size: ${FS_EXECUTOR_MAX:64}
+    queue-capacity: ${FS_EXECUTOR_QUEUE:2048}
+    keep-alive-seconds: 60
+
+# Kafka topics
+kafka:
+  topic:
+    audit-event: fs-audit-event
+    transfer-status: fs-transfer-status
+    key-invalidation: crypto-key-invalidation  # 消费 CRYPTO 密钥失效事件
 
 # Actuator 可观测（OpenTelemetry 预留）
 management:
