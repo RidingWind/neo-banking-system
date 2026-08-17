@@ -72,12 +72,21 @@ public final class ReceiptParser {
             return "";
         }
         int start = idx + tag.length();
-        // 跳过冒号/空格分隔符
+        // 跳过冒号/空格/XML标签闭合符等分隔符
         while (start < raw.length()
-                && (raw.charAt(start) == ':' || raw.charAt(start) == ' ' || raw.charAt(start) == '\t')) {
+                && (raw.charAt(start) == ':' || raw.charAt(start) == ' ' || raw.charAt(start) == '\t'
+                    || raw.charAt(start) == '>' || raw.charAt(start) == '=' || raw.charAt(start) == '[')) {
             start++;
         }
-        int end = raw.indexOf("\n", start);
-        return (end < 0 ? raw.substring(start) : raw.substring(start, end)).trim();
+        int end = raw.length();
+        for (int i = start; i < raw.length(); i++) {
+            char c = raw.charAt(i);
+            // 遇到这些字符即视为字段结束（行尾/下一标签/闭合符）
+            if (c == '\n' || c == '\r' || c == '}' || c == '<') {
+                end = i;
+                break;
+            }
+        }
+        return raw.substring(start, end).trim();
     }
 }

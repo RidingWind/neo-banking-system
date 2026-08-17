@@ -47,7 +47,7 @@ public class FourPowerService {
         // 运维工程师：仅 R（查）
         PERMISSION_MATRIX.put(RbacRole.OPS_ENGINEER, EnumSet.of(RbacAction.R));
         // 超级管理员：W + R + E + D（受审计约束，非互斥豁免）
-        PERMISSION_MATRIX.put(RbacRole.SUPER_ADMIN, EnumSet.of(RbacAction.W, RbacAction.E, RbacAction.D, RbacAction.INITIATE, RbacAction.APPROVE));
+        PERMISSION_MATRIX.put(RbacRole.SUPER_ADMIN, EnumSet.of(RbacAction.W, RbacAction.R, RbacAction.E, RbacAction.D, RbacAction.INITIATE, RbacAction.APPROVE));
         // 机构/监管：仅 R（查）
         PERMISSION_MATRIX.put(RbacRole.REGULATOR, EnumSet.of(RbacAction.R));
     }

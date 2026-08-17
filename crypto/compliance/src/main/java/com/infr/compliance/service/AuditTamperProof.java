@@ -11,7 +11,6 @@ import org.springframework.stereotype.Service;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.Security;
-import java.security.Signature;
 import java.security.spec.ECGenParameterSpec;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -195,10 +194,15 @@ public class AuditTamperProof {
 
     private byte[] sm2Sign(byte[] data) {
         try {
-            Signature sig = Signature.getInstance("SM2withSM3", BC);
-            sig.initSign(auditSignKeyPair.getPrivate());
-            sig.update(data);
-            return sig.sign();
+            // 使用 BC 底层 SM2Signer，规避 JCE 中 SM2withSM3 算法别名缺失问题
+            org.bouncycastle.crypto.signers.SM2Signer signer = new org.bouncycastle.crypto.signers.SM2Signer();
+            org.bouncycastle.crypto.params.ECPrivateKeyParameters priv =
+                    (org.bouncycastle.crypto.params.ECPrivateKeyParameters)
+                            org.bouncycastle.jcajce.provider.asymmetric.util.ECUtil
+                                    .generatePrivateKeyParameter(auditSignKeyPair.getPrivate());
+            signer.init(true, priv);
+            signer.update(data, 0, data.length);
+            return signer.generateSignature();
         } catch (Exception e) {
             throw new CryptoException(ErrorCode.AUDIT_SIGN_FAILED, "audit SM2 signing failed", e);
         }
@@ -207,10 +211,14 @@ public class AuditTamperProof {
     private boolean sm2Verify(byte[] signature, byte[] data, String certSn) {
         // 生产环境应从证书链加载对应公钥；此处简化：同一审计密钥公钥验签
         try {
-            Signature sig = Signature.getInstance("SM2withSM3", BC);
-            sig.initVerify(auditSignKeyPair.getPublic());
-            sig.update(data);
-            return sig.verify(signature);
+            org.bouncycastle.crypto.signers.SM2Signer verifier = new org.bouncycastle.crypto.signers.SM2Signer();
+            org.bouncycastle.crypto.params.ECPublicKeyParameters pub =
+                    (org.bouncycastle.crypto.params.ECPublicKeyParameters)
+                            org.bouncycastle.jcajce.provider.asymmetric.util.ECUtil
+                                    .generatePublicKeyParameter(auditSignKeyPair.getPublic());
+            verifier.init(false, pub);
+            verifier.update(data, 0, data.length);
+            return verifier.verifySignature(signature);
         } catch (Exception e) {
             log.warn("审计验签异常: {}", e.getMessage());
             return false;

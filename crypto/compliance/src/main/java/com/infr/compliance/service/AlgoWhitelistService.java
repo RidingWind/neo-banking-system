@@ -75,17 +75,24 @@ public class AlgoWhitelistService {
 
     /**
      * 读取策略配置中的白名单（按逗号分隔），未配置则回落默认值
+     * <p>
+     * 统一将白名单项规范化为大写，确保与候选值（同样转大写）比较一致。
      */
     private Set<String> resolveWhitelist(String policyKey, Set<String> defaults) {
         String configured = policyService.getPolicy(policyKey);
         if (configured == null || configured.isBlank()) {
-            return defaults;
+            return normalize(defaults);
         }
-        return Arrays.stream(configured.split(","))
+        return normalize(Arrays.stream(configured.split(","))
                 .map(String::trim)
                 .filter(s -> !s.isEmpty())
+                .collect(java.util.stream.Collectors.toList()));
+    }
+
+    private Set<String> normalize(java.util.Collection<String> items) {
+        return items.stream()
                 .map(s -> s.toUpperCase(Locale.ROOT))
-                .collect(Collectors.toSet());
+                .collect(java.util.stream.Collectors.toSet());
     }
 
     private boolean isAllowed(String policyKey, String candidate, Set<String> defaults) {
