@@ -1,0 +1,140 @@
+syntax = "proto3";
+package crypto.v1;
+
+import "common.proto";
+
+option java_package = "com.infr.crypto.api.proto";
+option java_multiple_files = true;
+option java_outer_classname = "CryptoProto";
+
+// 加密服务（详设 §2.2）
+service CryptoService {
+  rpc Encrypt(EncryptRequest) returns (EncryptResponse);
+  rpc Decrypt(DecryptRequest) returns (DecryptResponse);
+  rpc Sign(SignRequest) returns (SignResponse);
+  rpc Verify(VerifyRequest) returns (VerifyResponse);
+  rpc Hash(HashRequest) returns (HashResponse);
+  rpc Hmac(HmacRequest) returns (HmacResponse);
+  rpc Seal(SealRequest) returns (SealResponse);
+  rpc EncryptFile(EncryptFileRequest) returns (EncryptFileResponse);
+  rpc DecryptFile(DecryptFileRequest) returns (DecryptFileResponse);
+}
+
+// 密文信封（详设 §2.2 / §8.6）
+message CiphertextEnvelope {
+  bytes magic = 1;                        // 固定魔数标识版本（定长，大端）
+  string key_id = 2;
+  int32 key_version = 3;                  // 定位依据
+  string algorithm = 4;
+  string mode = 5;
+  bytes iv_nonce = 6;                     // HSM DRBG 生成
+  bytes ciphertext = 7;                   // Base64
+  bytes auth_tag = 8;                     // GCM 认证标签
+  int32 envelope_format_version = 9;      // 信封格式版本（SDK 兼容）
+}
+
+message EncryptRequest {
+  bytes plaintext = 1;
+  string key_id = 2;
+  string algorithm = 3;                   // SM4 / AES-256 / SM2...
+  string mode = 4;                        // GCM / CBC（ECB 平台层拒绝）
+  bytes aad = 5;                          // 附加认证数据（信封元数据纳入 AAD）
+  map<string, string> ctx = 6;            // 审计上下文（caller、业务场景）
+}
+
+message EncryptResponse {
+  CiphertextEnvelope envelope = 1;
+}
+
+message DecryptRequest {
+  CiphertextEnvelope envelope = 1;
+  bytes aad = 2;
+}
+
+message DecryptResponse {
+  bytes plaintext = 1;
+}
+
+message SignRequest {
+  bytes data = 1;
+  string key_id = 2;
+  string algorithm = 3;                   // SM2 / RSA-PSS
+  map<string, string> ctx = 4;
+}
+
+message SignResponse {
+  bytes signature = 1;
+  string key_id = 2;
+  int32 key_version = 3;
+  string cert_sn = 4;
+}
+
+message VerifyRequest {
+  bytes data = 1;
+  bytes signature = 2;
+  string key_id = 3;
+  string algorithm = 4;
+}
+
+message VerifyResponse {
+  bool valid = 1;
+}
+
+message HashRequest {
+  bytes data = 1;
+  string algorithm = 2;                   // SM3 / SHA-256
+}
+
+message HashResponse {
+  bytes digest = 1;
+}
+
+message HmacRequest {
+  bytes data = 1;
+  string key_id = 2;
+  string algorithm = 3;                   // HMAC-SM3 / HMAC-SHA256
+}
+
+message HmacResponse {
+  bytes mac = 1;
+}
+
+// 数字信封（信封加密：用对称密钥加密数据，用非对称公钥加密对称密钥）
+message SealRequest {
+  bytes plaintext = 1;
+  string key_id = 2;                      // 非对称密钥（SM2/RSA）
+  string symmetric_algorithm = 3;         // 对称算法（SM4/AES-256）
+  string symmetric_mode = 4;              // GCM
+  bytes aad = 5;
+  map<string, string> ctx = 6;
+}
+
+message SealResponse {
+  CiphertextEnvelope data_envelope = 1;   // 数据密文信封
+  bytes encrypted_key = 2;                // 被非对称公钥加密的对称密钥
+  string key_id = 3;
+  int32 key_version = 4;
+}
+
+message EncryptFileRequest {
+  bytes plaintext_chunk = 1;
+  string key_id = 2;
+  string algorithm = 3;
+  string mode = 4;
+  bytes aad = 5;
+  bool is_last = 6;
+  map<string, string> ctx = 7;
+}
+
+message EncryptFileResponse {
+  CiphertextEnvelope envelope = 1;
+}
+
+message DecryptFileRequest {
+  CiphertextEnvelope envelope = 1;
+  bytes aad = 2;
+}
+
+message DecryptFileResponse {
+  bytes plaintext_chunk = 1;
+}

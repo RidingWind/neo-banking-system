@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.infr</groupId>
+        <artifactId>fs</artifactId>
+        <version>1.0.0</version>
+    </parent>
+
+    <artifactId>fs-sdk</artifactId>
+    <name>fs-sdk</name>
+    <description>FS 客户端 SDK：上传主流程（幂等/断点续传/进度回调/轮询终态）</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.infr</groupId>
+            <artifactId>fs-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.infr</groupId>
+            <artifactId>fs-common</artifactId>
+        </dependency>
+
+        <!-- 引入 spring-boot-starter-webflux 仅为传递 WebClient 生态类路径，HTTP 调用实际使用 java.net.http.HttpClient -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webflux</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-api</artifactId>
+        </dependency>
+
+        <!-- Test -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+</project>

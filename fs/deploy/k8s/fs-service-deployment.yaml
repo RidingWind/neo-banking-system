@@ -1,0 +1,114 @@
+# ============================================================
+# FS 统一文件传输平台 - K8s 部署清单（FS 详设 §7.1）
+# ============================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fs-service
+  namespace: infr
+  labels:
+    app: fs-service
+    tier: platform
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: fs-service
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: fs-service
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+      containers:
+        - name: fs-service
+          image: ${IMAGE_REGISTRY}/fs-service:${IMAGE_TAG}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8082
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: "prod"
+            - name: MYSQL_HOST
+              valueFrom:
+                configMapKeyRef: { name: fs-service-config, key: mysql-host }
+            - name: MYSQL_PORT
+              valueFrom:
+                configMapKeyRef: { name: fs-service-config, key: mysql-port }
+            - name: MYSQL_DB
+              valueFrom:
+                configMapKeyRef: { name: fs-service-config, key: mysql-db }
+            - name: KAFKA_SERVERS
+              valueFrom:
+                configMapKeyRef: { name: fs-service-config, key: kafka-servers }
+            - name: REDIS_HOST
+              valueFrom:
+                configMapKeyRef: { name: fs-service-config, key: redis-host }
+            - name: CRYPTO_BASE_URL
+              valueFrom:
+                configMapKeyRef: { name: fs-service-config, key: crypto-base-url }
+            - name: MYSQL_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: fs-service-secret, key: mysql-password }
+          resources:
+            requests:
+              cpu: 500m
+              memory: 512Mi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8082
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8082
+            initialDelaySeconds: 30
+            periodSeconds: 15
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: fs-service
+  namespace: infr
+  labels:
+    app: fs-service
+spec:
+  selector:
+    app: fs-service
+  ports:
+    - name: http
+      port: 8082
+      targetPort: 8082
+  type: ClusterIP
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: fs-service
+  namespace: infr
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: fs-service
+  minReplicas: 2
+  maxReplicas: 8
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70

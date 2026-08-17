@@ -1,0 +1,52 @@
+syntax = "proto3";
+package crypto.v1;
+
+import "common.proto";
+
+option java_package = "com.infr.crypto.api.proto";
+option java_multiple_files = true;
+option java_outer_classname = "AuditSignProto";
+
+// 审计签名服务（子设计 A，详设 §6）
+service AuditSignService {
+  // 审计记录摘要签名（SM2）
+  rpc KmsSm2Sign(SignReq) returns (SignResp);
+  // 整链验签
+  rpc VerifyChain(VerifyChainReq) returns (VerifyChainResp);
+}
+
+message SignReq {
+  bytes message_hash = 1;       // 审计记录摘要（SM3）
+  string key_id = 2;
+  int32 key_version = 3;        // 可空，默认当前 Active
+}
+
+message SignResp {
+  bytes signature = 1;
+  string key_id = 2;
+  int32 key_version = 3;
+  string cert_sn = 4;
+  bytes r = 5;                  // SM2 签名分量 r
+  bytes s = 6;                  // SM2 签名分量 s
+  string audit_ref = 7;         // 审计引用
+}
+
+message ChainNode {
+  int64 seq_no = 1;
+  bytes node_hash = 2;          // 节点哈希
+  bytes signature = 3;
+  string cert_sn = 4;
+  bytes prev_hash = 5;
+  int64 event_time = 6;
+}
+
+message VerifyChainReq {
+  repeated ChainNode nodes = 1;
+}
+
+message VerifyChainResp {
+  bool valid = 1;
+  int64 first_broken_seq = 2;   // 首个断链位置
+  string failure_reason = 3;
+  int64 verified_count = 4;
+}

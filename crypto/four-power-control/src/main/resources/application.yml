@@ -1,0 +1,56 @@
+server:
+  port: 8086
+
+spring:
+  application:
+    name: four-power-control
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+
+# gRPC
+grpc:
+  server:
+    port: 9096
+
+# 四权分离配置
+fourpower:
+  # mTLS 双向认证
+  mtls:
+    enabled: ${MTLS_ENABLED:true}
+    # 信任的客户端 CA 证书
+    trust-store: ${MTLS_TRUSTSTORE:classpath:mtls/truststore.jks}
+    trust-store-password: ${MTLS_TRUSTSTORE_PASSWORD:changeit}
+  # 合规封存审批配置
+  seal:
+    # 是否必须双人审批
+    require-dual-approval: true
+    # 审批超时时间（小时）
+    approval-timeout-hours: 72
+  # 互斥规则
+  rbac:
+    # W⊕E、W⊕D、E⊕D、发起⊕审批
+    mutual-exclusion:
+      - "W:E"
+      - "W:D"
+      - "E:D"
+      - "INITIATE:APPROVE"
+
+# HSM
+crypto:
+  hsm:
+    provider: ${HSM_PROVIDER:software}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  tracing:
+    sampling:
+      probability: 1.0
+
+logging:
+  level:
+    com.infr.fourpower: INFO
+  pattern:
+    level: "%5p [${spring.application.name},%X{traceId:-}]"

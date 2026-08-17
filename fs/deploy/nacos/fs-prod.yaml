@@ -1,0 +1,74 @@
+# ============================================================
+# FS 统一文件传输平台 - Nacos 生产配置（FS 详设 §7.2 / §11.4）
+# dataId: fs-service-prod.yaml
+# ============================================================
+server:
+  port: 8082
+
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${MYSQL_HOST:goldendb-master}:${MYSQL_PORT:3306}/${MYSQL_DB:fs_platform}?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai
+    username: ${MYSQL_USER:fs}
+    password: ${MYSQL_PASSWORD}
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000
+  kafka:
+    bootstrap-servers: ${KAFKA_SERVERS}
+    producer:
+      acks: all
+      retries: 3
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: 6379
+      cluster:
+        nodes: ${REDIS_CLUSTER_NODES}
+      lettuce:
+        pool:
+          max-active: 16
+
+fs:
+  default-chunk-size: 8388608
+  max-file-size: 10737418240
+  max-concurrent-tasks-per-org: 50
+  rate-limit-per-org: 1000
+  state-center-type: etcd
+  crypto:
+    base-url: ${CRYPTO_BASE_URL:http://crypto-service:8080}
+    audit-sign-key-id: audit_sign
+    file-sign-key-id: sign
+  audit:
+    batch-size: 1000
+    queue-capacity: 10000
+    resign-interval-ms: 5000
+    worm-enabled: true
+  chunk:
+    task-timeout-ms: 1800000
+    chunk-timeout-ms: 600000
+    concurrent-chunks: 8
+    retry-times: 3
+  recon:
+    window-ms: 86400000
+    receipt-timeout-ms: 7200000
+    interval-ms: 300000
+  worm:
+    window-start: "00:00"
+    window-end: "06:00"
+    max-batch: 10000
+  virus:
+    workers: 4
+    timeout-ms: 120000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  tracing:
+    sampling:
+      probability: 1.0

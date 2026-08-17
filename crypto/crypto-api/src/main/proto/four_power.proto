@@ -1,0 +1,76 @@
+syntax = "proto3";
+package crypto.v1;
+
+import "common.proto";
+
+option java_package = "com.infr.crypto.api.proto";
+option java_multiple_files = true;
+option java_outer_classname = "FourPowerProto";
+
+// 四权分离服务（子设计 B，详设 §7）
+service FourPowerControlService {
+  // 权限校验
+  rpc CheckPermission(CheckPermissionReq) returns (CheckPermissionResp);
+  // 查询用户角色
+  rpc GetUserRoles(GetUserRolesReq) returns (GetUserRolesResp);
+  // 发起合规封存
+  rpc InitiateSeal(InitiateSealReq) returns (SealFlowResp);
+  // 审批合规封存
+  rpc ApproveSeal(ApproveSealReq) returns (SealFlowResp);
+  // 查询封存申请
+  rpc QuerySealFlow(QuerySealFlowReq) returns (SealFlowResp);
+}
+
+message CheckPermissionReq {
+  string user_id = 1;
+  string role = 2;              // W写/R查/E导出/D封存
+  string action = 3;
+  string resource_type = 4;     // audit/sensitive_data
+  string resource_id = 5;
+}
+
+message CheckPermissionResp {
+  bool allowed = 1;
+  string reason = 2;
+}
+
+message GetUserRolesReq {
+  string user_id = 1;
+}
+
+message GetUserRolesResp {
+  repeated string roles = 1;
+}
+
+message InitiateSealReq {
+  string operator = 1;          // 发起人（安全管理员）
+  string scope = 2;             // 封存范围
+  string reason = 3;            // 原因
+  string basis = 4;             // 依据
+  string resource_type = 5;
+  repeated string resource_ids = 6;
+}
+
+message SealFlowResp {
+  string flow_id = 1;
+  string status = 2;            // PENDING/APPROVED/REJECTED/SEALED
+  string initiator = 3;
+  string approver = 4;
+  string scope = 5;
+  string reason = 6;
+  string created_at = 7;
+  string approved_at = 8;
+  string seal_certificate = 9;  // 封存证书
+  bytes data_fingerprint = 10;  // 数据指纹
+}
+
+message ApproveSealReq {
+  string flow_id = 1;
+  string approver = 2;          // 复核人（合规封存复核人）
+  bool approved = 3;
+  string reason = 4;
+}
+
+message QuerySealFlowReq {
+  string flow_id = 1;
+}

@@ -1,0 +1,55 @@
+server:
+  port: 8085
+
+spring:
+  application:
+    name: audit-sign-service
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+
+# gRPC
+grpc:
+  server:
+    port: 9095
+
+# 审计签名配置
+audit:
+  sign:
+    # 审计 SM2 签名密钥句柄（仅存 HSM）
+    hsm-key-handle: ${AUDIT_SIGN_KEY_HANDLE:audit-sm2-sign-key}
+    # 批量签名调度 cron（每日凌晨 02:00）
+    batch-cron: "0 0 2 * * ?"
+    # 单批最大签名数量
+    batch-size: 500
+    # 整链验签失败告警级别
+    chain-verify-alert-level: P0
+
+# 证书轮换配置
+cert:
+  rotation:
+    # 例行轮换周期（天）
+    routine-period-days: 365
+    # 轮换宽限期（天），期间旧证书仅验签
+    grace-period-days: 90
+    # 泄露即时轮换
+    breach-immediate: true
+
+# HSM
+crypto:
+  hsm:
+    provider: ${HSM_PROVIDER:software}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  tracing:
+    sampling:
+      probability: 1.0
+
+logging:
+  level:
+    com.infr.audit: INFO
+  pattern:
+    level: "%5p [${spring.application.name},%X{traceId:-}]"

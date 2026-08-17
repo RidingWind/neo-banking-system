@@ -1,0 +1,70 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: crypto-service
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+
+# gRPC 服务配置
+grpc:
+  server:
+    port: 9091
+    security:
+      enabled: false  # 生产启用 mTLS
+
+# CRYPTO 配置
+crypto:
+  hsm:
+    provider: ${HSM_PROVIDER:software}  # software | vendor
+    vendor:
+      library-path: ${HSM_LIBRARY_PATH:}
+      slot: ${HSM_SLOT:0}
+      pin: ${HSM_PIN:}
+
+# 可观测性
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  tracing:
+    sampling:
+      probability: 1.0
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+# 日志
+logging:
+  level:
+    com.infr.crypto: INFO
+  pattern:
+    level: "%5p [${spring.application.name},%X{traceId:-}]"
+
+---
+# 开发环境
+spring:
+  config:
+    activate:
+      on-profile: dev
+
+logging:
+  level:
+    com.infr.crypto: DEBUG
+
+---
+# 生产环境
+spring:
+  config:
+    activate:
+      on-profile: prod
+
+crypto:
+  hsm:
+    provider: vendor
+
+logging:
+  level:
+    com.infr.crypto: WARN

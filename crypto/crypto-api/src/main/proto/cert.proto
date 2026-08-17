@@ -1,0 +1,112 @@
+syntax = "proto3";
+package crypto.v1;
+
+import "common.proto";
+
+option java_package = "com.infr.crypto.api.proto";
+option java_multiple_files = true;
+option java_outer_classname = "CertProto";
+
+// 证书管理服务（详设 §4）
+service CertService {
+  rpc IssueCert(IssueCertRequest) returns (CertificateDetail);
+  rpc RenewCert(RenewCertRequest) returns (CertificateDetail);
+  rpc RevokeCert(RevokeCertRequest) returns (CertificateDetail);
+  rpc VerifyCert(VerifyCertRequest) returns (VerifyCertResponse);
+  rpc GetCertChain(GetCertChainRequest) returns (CertChainResponse);
+  rpc ExportCert(ExportCertRequest) returns (ExportCertResponse);
+  rpc ConfigureDualCert(ConfigureDualCertRequest) returns (DualCertResponse);
+  rpc ListCerts(ListCertsRequest) returns (ListCertsResponse);
+}
+
+message CertificateDetail {
+  string cert_id = 1;
+  string cert_sn = 2;
+  string subject = 3;
+  string issuer = 4;
+  string algorithm = 5;
+  string type = 6;              // TLS/TLCP/audit-sign/CA
+  string valid_from = 7;
+  string valid_to = 8;
+  string status = 9;            // Active/Renewing/Revoked/Expired/Archived
+  string crl_distribution = 10;
+  string ocsp_url = 11;
+}
+
+message IssueCertRequest {
+  bytes csr = 1;                // 证书签名请求
+  string type = 2;              // TLS/TLCP/audit-sign/CA
+  int32 validity_days = 3;
+  string ca_key_id = 4;         // 签发 CA 的密钥 ID
+  string operator = 5;
+}
+
+message RenewCertRequest {
+  string cert_id = 1;
+  int32 validity_days = 2;      // 可选，默认沿用原有效期
+  string operator = 3;
+}
+
+message RevokeCertRequest {
+  string cert_id = 1;
+  string reason = 2;
+  string operator = 3;
+}
+
+message VerifyCertRequest {
+  string cert_id = 1;
+  // 或传证书内容
+  bytes cert_pem = 2;
+}
+
+message VerifyCertResponse {
+  bool valid = 1;
+  string status = 2;
+  string revoke_reason = 3;
+  string crl_status = 4;
+  string ocsp_status = 5;
+}
+
+message GetCertChainRequest {
+  string cert_id = 1;
+}
+
+message CertChainResponse {
+  repeated CertificateDetail chain = 1;
+}
+
+message ExportCertRequest {
+  string cert_id = 1;
+  string format = 2;            // PEM/DER
+  string operator = 3;
+}
+
+message ExportCertResponse {
+  bytes cert_data = 1;
+  string format = 2;
+}
+
+// 双证书配置（详设 §4.3）
+message ConfigureDualCertRequest {
+  string profile = 1;           // 配置档案
+  string common_name = 2;
+  int32 validity_days = 3;
+  string operator = 4;
+}
+
+message DualCertResponse {
+  CertificateDetail tls_cert = 1;
+  CertificateDetail tlcp_cert = 2;
+  string profile = 3;
+}
+
+message ListCertsRequest {
+  string type = 1;
+  string status = 2;
+  PageRequest page = 3;
+}
+
+message ListCertsResponse {
+  repeated CertificateDetail certs = 1;
+  PageResponse page = 2;
+}

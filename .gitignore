@@ -1,0 +1,46 @@
+# Build
+target/
+build/
+out/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+# IDE
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+.settings/
+.project
+.classpath
+.factorypath
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+logs/
+*.log
+
+# Temp
+*.tmp
+*.bak
+*.cache
+
+# Protobuf generated (由 protobuf-maven-plugin 编译产出)
+**/generated-sources/protobuf/
+
+# Spring Boot
+*.original
+
+# Secrets (禁止提交密钥/证书/凭据)
+*.p12
+*.jks
+*.pem
+*.key
+!**/src/test/resources/**/*.p12
+!**/src/test/resources/**/*.jks

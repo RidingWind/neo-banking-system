@@ -1,0 +1,122 @@
+# ============================================================
+# CRYPTO 加密与密钥管理平台 - K8s 部署清单（示例：crypto-service + key-service）
+# 其余服务（cert/compliance/audit-sign/four-power/crypto-ops）结构相同，
+# 仅替换 name/image/port。
+# ============================================================
+
+# ---------- crypto-service 加密服务 ----------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: crypto-service
+  namespace: infr
+  labels:
+    app: crypto-service
+    tier: crypto
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: crypto-service
+  template:
+    metadata:
+      labels:
+        app: crypto-service
+    spec:
+      containers:
+        - name: crypto-service
+          image: ${IMAGE_REGISTRY}/crypto-service:${IMAGE_TAG}
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: grpc
+              containerPort: 9090
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: "prod"
+            - name: MYSQL_HOST
+              valueFrom:
+                configMapKeyRef: { name: crypto-config, key: mysql-host }
+            - name: MYSQL_DB
+              valueFrom:
+                configMapKeyRef: { name: crypto-config, key: mysql-db }
+            - name: MYSQL_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: crypto-secret, key: mysql-password }
+          resources:
+            requests: { cpu: 500m, memory: 512Mi }
+            limits: { cpu: "2", memory: 2Gi }
+          readinessProbe:
+            httpGet: { path: /actuator/health, port: 8080 }
+            initialDelaySeconds: 20
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: crypto-service
+  namespace: infr
+spec:
+  selector: { app: crypto-service }
+  ports:
+    - { name: http, port: 8080, targetPort: 8080 }
+    - { name: grpc, port: 9090, targetPort: 9090 }
+
+# ---------- key-service 密钥管理服务 ----------
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: key-service
+  namespace: infr
+  labels:
+    app: key-service
+    tier: crypto
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: key-service
+  template:
+    metadata:
+      labels:
+        app: key-service
+    spec:
+      containers:
+        - name: key-service
+          image: ${IMAGE_REGISTRY}/key-service:${IMAGE_TAG}
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: grpc
+              containerPort: 9090
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: "prod"
+            - name: MYSQL_HOST
+              valueFrom:
+                configMapKeyRef: { name: crypto-config, key: mysql-host }
+            - name: MYSQL_DB
+              valueFrom:
+                configMapKeyRef: { name: crypto-config, key: mysql-db }
+            - name: MYSQL_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: crypto-secret, key: mysql-password }
+          resources:
+            requests: { cpu: 500m, memory: 512Mi }
+            limits: { cpu: "2", memory: 2Gi }
+          readinessProbe:
+            httpGet: { path: /actuator/health, port: 8080 }
+            initialDelaySeconds: 20
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: key-service
+  namespace: infr
+spec:
+  selector: { app: key-service }
+  ports:
+    - { name: http, port: 8080, targetPort: 8080 }
+    - { name: grpc, port: 9090, targetPort: 9090 }

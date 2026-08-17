@@ -1,0 +1,38 @@
+syntax = "proto3";
+package crypto.v1;
+
+option java_package = "com.infr.crypto.api.proto";
+option java_multiple_files = true;
+option java_outer_classname = "CommonProto";
+
+// 统一响应封装
+message ApiResp {
+  string code = 1;          // OK / 错误码
+  string message = 2;
+  bytes data = 3;           // 业务数据（序列化后）
+  string trace_id = 4;
+}
+
+// 审计上下文
+message AuditContext {
+  string caller = 1;        // 调用方标识
+  string biz_scene = 2;     // 业务场景
+  string trace_id = 3;
+  map<string, string> extra = 4;
+}
+
+// 分页请求
+message PageRequest {
+  int32 page = 1;
+  int32 size = 2;
+}
+
+// 分页响应
+message PageResponse {
+  int32 total = 1;
+  int32 page = 2;
+  int32 size = 3;
+}
+
+// 空消息
+message Empty {}

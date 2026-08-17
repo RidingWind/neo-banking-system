@@ -1,0 +1,64 @@
+# ============================================================
+# CRYPTO 加密与密钥管理平台 - Nacos 生产配置（详设 §11.4）
+# dataId: key-service-prod.yaml
+# ============================================================
+server:
+  port: 8080
+
+spring:
+  application:
+    name: key-service
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${MYSQL_HOST:goldendb-master}:${MYSQL_PORT:3306}/${MYSQL_DB:crypto_platform}?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai
+    username: ${MYSQL_USER:crypto}
+    password: ${MYSQL_PASSWORD}
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+  kafka:
+    bootstrap-servers: ${KAFKA_SERVERS}
+    producer:
+      acks: all
+      retries: 3
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: 6379
+      cluster:
+        nodes: ${REDIS_CLUSTER_NODES}
+
+# 密钥管理核心配置（详设 §3）
+kms:
+  key:
+    # DEK 缓存 TTL（分钟）
+    dek-cache-ttl-minutes: 5
+    # 密钥状态机
+    lifecycle:
+      archive-days: 90
+      destroy-days: 365
+  hsm:
+    # 软件兜底（生产替换为厂商 HSM 实现）
+    mode: software
+  audit:
+    # 审计签名批次
+    batch-size: 1000
+    worm-enabled: true
+
+# 加密服务配置（详设 §2）
+crypto:
+  envelope:
+    magic: "CRYPTOV1"
+    aad-enabled: true
+  nonce:
+    # 96-bit 随机 + 全局计数器防重用
+    reuse-detect-enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  tracing:
+    sampling:
+      probability: 1.0

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.infr</groupId>
+        <artifactId>crypto-fs-platform</artifactId>
+        <version>1.0.0</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>crypto</artifactId>
+    <packaging>pom</packaging>
+    <name>crypto</name>
+    <description>CRYPTO 加密与密钥管理平台（INFR-01）</description>
+
+    <modules>
+        <module>crypto-api</module>
+        <module>crypto-common</module>
+        <module>crypto-sdk</module>
+        <module>crypto-service</module>
+        <module>key-service</module>
+        <module>cert-service</module>
+        <module>compliance</module>
+        <module>audit-sign-service</module>
+        <module>four-power-control</module>
+        <module>crypto-ops</module>
+    </modules>
+</project>

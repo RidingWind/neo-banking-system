@@ -1,0 +1,50 @@
+server:
+  port: 8084
+
+spring:
+  application:
+    name: compliance
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:crypto_compliance}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:root}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+# MyBatis-Plus
+mybatis-plus:
+  mapper-locations: classpath:mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+# gRPC
+grpc:
+  server:
+    port: 9094
+
+# 合规服务配置（详设 §5）
+compliance:
+  # 审计防篡改：是否启用独立 WORM 层（对应策略 audit.worm.enabled）
+  audit:
+    worm-enabled: true
+  # Nacos 配置中心（策略下发，生产环境启用）
+  nacos:
+    data-id: crypto-policy
+    group: compliance
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  tracing:
+    sampling:
+      probability: 1.0
+
+logging:
+  level:
+    com.infr.compliance: INFO
+  pattern:
+    level: "%5p [${spring.application.name},%X{traceId:-}]"

@@ -1,0 +1,117 @@
+syntax = "proto3";
+package crypto.v1;
+
+import "common.proto";
+
+option java_package = "com.infr.crypto.api.proto";
+option java_multiple_files = true;
+option java_outer_classname = "KeyProto";
+
+// 密钥管理服务（详设 §3.2）
+service KeyService {
+  rpc CreateKey(CreateKeyRequest) returns (KeyDetail);
+  rpc ListKeys(ListKeysRequest) returns (ListKeysResponse);
+  rpc GetKeyDetail(GetKeyDetailRequest) returns (KeyDetail);
+  rpc RotateKey(RotateKeyRequest) returns (KeyDetail);           // 双人复核后触发
+  rpc DestroyKey(DestroyKeyRequest) returns (DestroyResponse);   // 双人复核+依赖检测
+  rpc EnableKey(EnableKeyRequest) returns (KeyDetail);
+  rpc DisableKey(DisableKeyRequest) returns (KeyDetail);
+  rpc RevokeKey(RevokeKeyRequest) returns (KeyDetail);
+  rpc GetKeyContext(GetKeyContextRequest) returns (KeyContext);  // 供 crypto-service 调用
+  rpc GetActiveKeyContext(GetKeyContextRequest) returns (KeyContext);
+}
+
+// 密钥上下文（供 crypto-service 调用，详设 §3.2）
+message KeyContext {
+  string key_id = 1;
+  int32 active_version = 2;
+  string key_status = 3;        // Active/Rotating/Archived
+  bytes wrapped_dek = 4;        // KEK 包装密文
+  string kek_id = 5;            // 当前保护 KEK 标识
+  string algorithm = 6;
+  string purpose = 7;
+}
+
+message CreateKeyRequest {
+  string domain = 1;            // 业务域
+  string algorithm = 2;         // SM2/SM3/SM4/AES-256...
+  string purpose = 3;           // encryption/signing/authentication（单选）
+  int32 valid_days = 4;
+  string key_type = 5;          // RK/KEK/DEK/SignKey/AuditKey
+  string kek_id = 6;            // 保护本密钥的 KEK
+  string operator = 7;          // 操作人（管理员A）
+}
+
+message KeyDetail {
+  string key_id = 1;
+  string domain = 2;
+  string algorithm = 3;
+  string purpose = 4;
+  string status = 5;            // Active/Rotating/Archived/Destroyed
+  string key_type = 6;
+  string kek_id = 7;
+  int32 valid_days = 8;
+  int32 active_version = 9;
+  string created_at = 10;
+  string updated_at = 11;
+}
+
+message ListKeysRequest {
+  string domain = 1;
+  string purpose = 2;
+  string status = 3;
+  PageRequest page = 4;
+}
+
+message ListKeysResponse {
+  repeated KeyDetail keys = 1;
+  PageResponse page = 2;
+}
+
+message GetKeyDetailRequest {
+  string key_id = 1;
+}
+
+message RotateKeyRequest {
+  string key_id = 1;
+  string operator = 2;
+  string approver = 3;          // 双人复核人（管理员B）
+}
+
+message DestroyKeyRequest {
+  string key_id = 1;
+  int32 key_version = 2;        // 可选，指定版本销毁
+  string operator = 4;          // 操作人（管理员A）
+  string approver = 5;          // 复核人（管理员B）
+  string reason = 6;
+}
+
+message DestroyResponse {
+  string key_id = 1;
+  int32 key_version = 2;
+  string status = 3;
+  string destroyed_at = 4;
+  repeated string dependent_ciphers = 5;  // 活跃依赖清单（阻断时返回）
+}
+
+message EnableKeyRequest {
+  string key_id = 1;
+  string operator = 2;
+}
+
+message DisableKeyRequest {
+  string key_id = 1;
+  string operator = 2;
+  string reason = 3;
+}
+
+message RevokeKeyRequest {
+  string key_id = 1;
+  string operator = 2;
+  string reason = 3;
+}
+
+message GetKeyContextRequest {
+  string key_id = 1;
+  int32 key_version = 2;        // 可选，默认 Active
+}

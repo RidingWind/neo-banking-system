@@ -1,0 +1,25 @@
+# ============================================================
+# FS 统一文件传输平台 - ConfigMap（FS 详设 §7.2）
+# ============================================================
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: fs-service-config
+  namespace: infr
+data:
+  mysql-host: "goldendb-master.infr.svc.cluster.local"
+  mysql-port: "3306"
+  mysql-db: "fs_platform"
+  kafka-servers: "kafka-headless.infr.svc.cluster.local:9092"
+  redis-host: "redis-cluster.infr.svc.cluster.local"
+  crypto-base-url: "http://crypto-service:8080"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: fs-service-secret
+  namespace: infr
+type: Opaque
+data:
+  # 生产用 Secret 加密存储，此处为示例占位（base64）
+  mysql-password: "ZnNfcGFzc3dvcmQ="   # fs_password
