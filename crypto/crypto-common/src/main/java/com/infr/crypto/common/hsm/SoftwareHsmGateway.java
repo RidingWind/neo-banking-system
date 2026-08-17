@@ -2,20 +2,22 @@ package com.infr.crypto.common.hsm;
 
 import com.infr.crypto.common.error.CryptoException;
 import com.infr.crypto.common.error.ErrorCode;
+import org.bouncycastle.crypto.digests.SM3Digest;
 import org.bouncycastle.crypto.engines.AESEngine;
 import org.bouncycastle.crypto.engines.SM4Engine;
 import org.bouncycastle.crypto.modes.GCMBlockCipher;
 import org.bouncycastle.crypto.params.AEADParameters;
+import org.bouncycastle.crypto.params.ECPrivateKeyParameters;
+import org.bouncycastle.crypto.params.ECPublicKeyParameters;
 import org.bouncycastle.crypto.params.KeyParameter;
+import org.bouncycastle.crypto.signers.SM2Signer;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 
 import javax.crypto.KeyGenerator;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
-import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.security.Security;
-import java.security.Signature;
 import java.security.spec.ECGenParameterSpec;
 import java.util.Base64;
 import java.util.Map;
@@ -165,13 +167,14 @@ public class SoftwareHsmGateway implements HsmGateway, AutoCloseable {
             throw new CryptoException(ErrorCode.ALGO_DISABLED, "sign only supports SM2, got: " + km.algorithm());
         }
         try {
-            // SM2 签名（带默认用户 ID）
-            Signature signature = Signature.getInstance("SM2withSM3", "BC");
-            // 从公钥编码重建私钥
-            java.security.PrivateKey privKey = reconstructSm2PrivateKey(km);
-            signature.initSign(privKey);
-            signature.update(data);
-            return signature.sign();
+            // 使用 BouncyCastle 底层 SM2Signer + SM3 摘要实现国密签名
+            SM2Signer signer = new SM2Signer(new SM3Digest());
+            ECPrivateKeyParameters privParams = extractSm2PrivateParams(km);
+            signer.init(true, privParams);
+            signer.update(data, 0, data.length);
+            return signer.generateSignature();
+        } catch (CryptoException e) {
+            throw e;
         } catch (Exception e) {
             throw new CryptoException(ErrorCode.INTERNAL_ERROR, "sign failed", e);
         }
@@ -184,11 +187,11 @@ public class SoftwareHsmGateway implements HsmGateway, AutoCloseable {
             throw new CryptoException(ErrorCode.ALGO_DISABLED, "verify only supports SM2, got: " + km.algorithm());
         }
         try {
-            Signature signature = Signature.getInstance("SM2withSM3", "BC");
-            java.security.PublicKey pubKey = reconstructSm2PublicKey(km);
-            signature.initVerify(pubKey);
-            signature.update(data);
-            return signature.verify(signatureBytes);
+            SM2Signer verifier = new SM2Signer(new SM3Digest());
+            ECPublicKeyParameters pubParams = extractSm2PublicParams(km);
+            verifier.init(false, pubParams);
+            verifier.update(data, 0, data.length);
+            return verifier.verifySignature(signatureBytes);
         } catch (Exception e) {
             return false;
         }
@@ -239,16 +242,22 @@ public class SoftwareHsmGateway implements HsmGateway, AutoCloseable {
         return algorithm + "-" + keyType + "-" + Base64.getUrlEncoder().withoutPadding().encodeToString(random);
     }
 
-    private java.security.PrivateKey reconstructSm2PrivateKey(KeyMaterial km) throws Exception {
-        // 私钥以 PKCS#8 格式编码存储（kp.getPrivate().getEncoded()）
+    private ECPrivateKeyParameters extractSm2PrivateParams(KeyMaterial km) throws Exception {
+        // 私钥以 PKCS#8 编码存储（kp.getPrivate().getEncoded()）
         java.security.KeyFactory kf = java.security.KeyFactory.getInstance("EC", "BC");
-        return kf.generatePrivate(new java.security.spec.PKCS8EncodedKeySpec(km.keyMaterial()));
+        java.security.PrivateKey privKey =
+                kf.generatePrivate(new java.security.spec.PKCS8EncodedKeySpec(km.keyMaterial()));
+        return (ECPrivateKeyParameters) org.bouncycastle.jcajce.provider.asymmetric.util.ECUtil
+                .generatePrivateKeyParameter(privKey);
     }
 
-    private java.security.PublicKey reconstructSm2PublicKey(KeyMaterial km) throws Exception {
-        // 公钥以 X.509 格式编码存储（kp.getPublic().getEncoded()）
+    private ECPublicKeyParameters extractSm2PublicParams(KeyMaterial km) throws Exception {
+        // 公钥以 X.509 编码存储（kp.getPublic().getEncoded()）
         java.security.KeyFactory kf = java.security.KeyFactory.getInstance("EC", "BC");
-        return kf.generatePublic(new java.security.spec.X509EncodedKeySpec(km.publicKey()));
+        java.security.PublicKey pubKey =
+                kf.generatePublic(new java.security.spec.X509EncodedKeySpec(km.publicKey()));
+        return (ECPublicKeyParameters) org.bouncycastle.jcajce.provider.asymmetric.util.ECUtil
+                .generatePublicKeyParameter(pubKey);
     }
 
     /**
