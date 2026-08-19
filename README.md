@@ -1,4 +1,4 @@
-# crypto-fs-platform
+# neo-banking-system
 
 > INFR 基础技术组件层：CRYPTO 加密与密钥管理平台 + FS 统一文件传输平台
 >
@@ -18,7 +18,7 @@ FS 平台依赖 CRYPTO 平台提供加密、签名与审计签名能力（见 FS
 ## 二、模块结构
 
 ```
-crypto-fs-platform/
+neo-banking-system/
 ├── pom.xml                         # 根聚合 pom
 ├── docs/                           # 架构与部署文档
 ├── crypto/                         # CRYPTO 加密与密钥管理平台

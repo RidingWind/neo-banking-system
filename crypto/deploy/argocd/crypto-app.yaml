@@ -4,7 +4,7 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: crypto-fs-platform
+  name: neo-banking-system
   namespace: argocd
   finalizers:
     - resources-finalizer.argocd.argoproj.io

@@ -12,10 +12,10 @@
     </parent>
 
     <groupId>com.infr</groupId>
-    <artifactId>crypto-fs-platform</artifactId>
+    <artifactId>neo-banking-system</artifactId>
     <version>1.0.0</version>
     <packaging>pom</packaging>
-    <name>crypto-fs-platform</name>
+    <name>neo-banking-system</name>
     <description>INFR 基础技术组件层：CRYPTO 加密与密钥管理平台 + FS 统一文件传输平台</description>
 
     <modules>
