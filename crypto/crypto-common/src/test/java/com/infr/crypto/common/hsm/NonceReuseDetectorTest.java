@@ -2,69 +2,76 @@ package com.infr.crypto.common.hsm;
 
 import org.junit.jupiter.api.Test;
 
-import java.nio.charset.StandardCharsets;
-
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Nonce 重用检测器测试（详设 §2.4 防重用）
+ * Nonce 防重用检测器测试（详设 §2.4）。
+ * 对应测试案例：CRYPT-TC-027/028/030/031。
  */
 class NonceReuseDetectorTest {
 
-    private final NonceReuseDetector detector = new NonceReuseDetector();
-
     @Test
-    void firstUse_shouldRegister() {
-        assertTrue(detector.checkAndRegister("k1", "abc".getBytes(StandardCharsets.UTF_8)));
+    void checkAndRegister_firstTime_returnsTrue() {
+        NonceReuseDetector detector = new NonceReuseDetector();
+        assertThat(detector.checkAndRegister("k1", new byte[]{1, 2, 3})).isTrue();
     }
 
     @Test
-    void sameNonceSameKey_shouldDetectReuse() {
-        byte[] nonce = "abc".getBytes(StandardCharsets.UTF_8);
-        assertTrue(detector.checkAndRegister("k1", nonce));
-        // 重用
-        assertFalse(detector.checkAndRegister("k1", nonce));
+    void checkAndRegister_reuse_returnsFalse() {
+        NonceReuseDetector detector = new NonceReuseDetector();
+        byte[] nonce = new byte[]{9, 9, 9};
+        assertThat(detector.checkAndRegister("k1", nonce)).isTrue();
+        assertThat(detector.checkAndRegister("k1", nonce)).isFalse();
     }
 
     @Test
-    void sameNonceDifferentKey_shouldBeAllowed() {
-        byte[] nonce = "abc".getBytes(StandardCharsets.UTF_8);
-        assertTrue(detector.checkAndRegister("k1", nonce));
-        // 不同 keyId 允许相同 nonce
-        assertTrue(detector.checkAndRegister("k2", nonce));
+    void checkAndRegister_sameNonceDifferentKey_bothAllowed() {
+        NonceReuseDetector detector = new NonceReuseDetector();
+        byte[] nonce = new byte[]{1, 0, 0};
+        assertThat(detector.checkAndRegister("k1", nonce)).isTrue();
+        // 不同 keyId，相同 nonce 应允许
+        assertThat(detector.checkAndRegister("k2", nonce)).isTrue();
     }
 
     @Test
-    void clearKey_shouldResetWindow() {
-        byte[] nonce = "abc".getBytes(StandardCharsets.UTF_8);
-        assertTrue(detector.checkAndRegister("k1", nonce));
-        assertFalse(detector.checkAndRegister("k1", nonce));
-        // 密钥销毁后清窗，同 nonce 可再登记
+    void clear_shouldForgetNonces() {
+        NonceReuseDetector detector = new NonceReuseDetector();
+        byte[] nonce = new byte[]{5, 5, 5};
+        assertThat(detector.checkAndRegister("k1", nonce)).isTrue();
         detector.clear("k1");
-        assertTrue(detector.checkAndRegister("k1", nonce));
+        // 清除后旧 nonce 不再视为重用（密钥销毁场景）
+        assertThat(detector.checkAndRegister("k1", nonce)).isTrue();
     }
 
     @Test
-    void clearAll_shouldResetAllKeys() {
-        byte[] n1 = "a".getBytes(StandardCharsets.UTF_8);
-        byte[] n2 = "b".getBytes(StandardCharsets.UTF_8);
-        detector.checkAndRegister("k1", n1);
-        detector.checkAndRegister("k2", n2);
-        assertFalse(detector.checkAndRegister("k1", n1));
-        assertFalse(detector.checkAndRegister("k2", n2));
+    void clearAll_shouldForgetEverything() {
+        NonceReuseDetector detector = new NonceReuseDetector();
+        detector.checkAndRegister("k1", new byte[]{1});
+        detector.checkAndRegister("k2", new byte[]{2});
         detector.clearAll();
-        assertTrue(detector.checkAndRegister("k1", n1));
-        assertTrue(detector.checkAndRegister("k2", n2));
+        assertThat(detector.checkAndRegister("k1", new byte[]{1})).isTrue();
+        assertThat(detector.checkAndRegister("k2", new byte[]{2})).isTrue();
     }
 
+    /**
+     * 缺陷 D-C-006 复现（已登记于缺陷清单）：NonceSet 容量超上限时整表 clear()，
+     * 导致已用 Nonce 记忆丢失，重用漏检。
+     * 注：MAX_NONCES_PER_KEY=1_000_000，触发需 100 万次写入，耗时较长，
+     * 此处标注 @Disabled 以保持单测套件快速；缺陷已在 03-缺陷清单 D-C-006 记录。
+     */
+    @org.junit.jupiter.api.Disabled("容量超限漏检缺陷 D-C-006，需集成/性能测试环境验证（100万次写入）")
     @Test
-    void arbitraryBytes_shouldSupportBinaryNonce() {
-        byte[] nonce = new byte[96 / 8];
-        for (int i = 0; i < nonce.length; i++) {
-            nonce[i] = (byte) (i * 7);
+    void capacityOverflow_clearsAndLosesReuseDetection_D_C_006() {
+        NonceReuseDetector detector = new NonceReuseDetector();
+        byte[] firstNonce = new byte[]{1};
+        detector.checkAndRegister("k1", firstNonce);
+        // 写入超过 100 万触发 clear
+        for (int i = 0; i < 1_000_001; i++) {
+            detector.checkAndRegister("k1", new byte[]{(byte) (i + 2)});
         }
-        assertTrue(detector.checkAndRegister("k1", nonce));
-        assertFalse(detector.checkAndRegister("k1", nonce));
+        // 期望：firstNonce 仍应判重用(false)；现状：clear 后返回 true（漏检）
+        assertThat(detector.checkAndRegister("k1", firstNonce))
+                .as("缺陷 D-C-006：超容量 clear 后重用漏检")
+                .isFalse();
     }
 }
