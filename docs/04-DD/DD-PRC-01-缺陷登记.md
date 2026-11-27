@@ -102,386 +102,373 @@
 
 ### N-113 PF-29 判据① `declaredStart` 在冻结签名无承载位（原 pf_b6 编号 `G-PF-B6-01`）
 
-- **位置**：DD v2.0 §3.2 L1187（PF-29 `EffectiveRange.coverageComplete(List<RangeRow>)`）；交付侧 `EffectiveRange` 实现与 javadoc；`tmp_rsk\pf_b6_report.md` §四。
-- **现象**：PF-29 判据①要求「首段起点 = 方案版本生效起点（`declaredStart`）」，但冻结签名仅收 `List<RangeRow>`。`RangeRow` 自身只描述各段区间，不含「方案版本声明起点」这一外部基准，故判据①所需输入在签名内无承载位；DD/SD 全文亦无可经 `RangeRow` 反推 `declaredStart` 的传递路径。
-- **实测证据**：① 实测方法 = 将判据①输入集 `{rows, declaredStart}` 与冻结签名逐参比对；实测结果 = `declaredStart` 无形参可承载，且不能从首段 `start` 自证「应等于何值」。② 实测方法 = 检索 b6 交付类与测试；实测结果 = 已实现并锁定的是末段 `9999-12-31`、`findGaps` 空、空表 false 三项，共 16 用例全绿；判据①在 javadoc 显式标为不判定。③ 实测方法 = 反查 DD/SD 是否另给带参重载；实测结果 = 未见冻结带参重载，不能自行新增。
-- **影响**：区间覆盖率校验缺「起点对齐」维度，可能出现各段连续且末日封闭、但整体起点晚于方案生效起点而未报警。若 DD 后续补 `declaredStart` 形参，`coverageComplete` 签名、全部调用点与 16 用例需同步返工。
-- **严重度**：**P1**。导致返工——可落地子集已落地且测试锁定，但补参属签名级变更。
-- **实现期处置**：判据①不判定，javadoc 登记 `G-PF-B6-01`；其余三判据按冻结签名落地；待 DD 补参后补齐判据①与起点错位用例。
+- **位置**：`DD-PRC-01-PRC-价格管理系统-v1.9.md`（v2.0 内容）§3.2 L1187（PF-29 `EffectiveRange.coverageComplete(List<RangeRow>)`）；交付侧 `stub` L798（带参形态裁定）；`tmp_rsk\pf_b6_report.md` §四
+- **现象**：PF-29 判据①要求「首段起点 = 方案版本生效起点（`declaredStart`）」，但冻结签名仅收 `List<RangeRow>`，判据①所需输入在签名内无承载位，DD/SD 全文无传递路径；stub L798 已按「方案版本生效起点」裁定带参形态。
+- **实测证据**：① 实测方法 = 冻结签名逐参比对判据输入集（b6 批编码期）；实测结果 = 判据①所需 `declaredStart` 无形参可承载；② 落地子集 = 末段 9999-12-31 + `findGaps` 空 + 空表 false 三判据已实现，EffectiveRange 16 用例全绿锁定。
+- **影响**：区间覆盖率校验的「起点对齐」维度不可判定；若 DD 给 PF-29 补参，签名 + 调用点 + 用例返工。
+- **严重度**：**P1**。导致返工——可落地子集已落地、判据① javadoc 显式登记不判定，追认补参即签名级变更。
+- **实现期处置**：判据①不判定，javadoc 登记 `G-PF-B6-01`；待 DD 补参后补落地。**待 DD v2.0 追认**。
 - **状态**：待处置
 
 ### N-114 TierMatcher(PF-30/31) / TierCoverage(PF-33) 缓交付：候选档位集与声明枚举集无签名传递路径（原 pf_b6 编号 `G-PF-B6-02`）
 
-- **位置**：DD v2.0 §3.2 L1188~L1190（PF-30 `matchDimension(input, d)` / PF-31 `matchAll(TierInput, dims)` / PF-33 ENUM 分支 `declaredEnums(d)`）；`tmp_rsk\pf_b6_report.md` §四。
-- **现象**：PF-30/31 的判定式必须有候选档位集（产出 `tierSeq` 来自 `pr_tier_range`），但冻结签名只给输入与维度，没有候选档位集；PF-33 ENUM 分支所需 `declaredEnums(d)` 同样无签名承载位。三类判定若硬写，只能凭空造集合或在纯函数内查库，均违反冻结契约 / P-1。
-- **实测证据**：① 实测方法 = 冻结签名逐参比对 + DD/SD 全文检索传递路径；实测结果 = 候选档位集与声明枚举集均无承载位、无传递路径。② 实测方法 = 对 b6 交付清单与 53 类设计口径对账；实测结果 = `TierMatcher` / `TierCoverage` 及 `TierInput` / `MatchResult` / `Gap` / `TierMatch` 均缓建，避免留下无法实例化的死代码。③ 实测方法 = 简报给出补参方案复核；实测结果 = 可采用「显式集合并入签名」或「由编排层预取后传入」两方案，需 D2b 裁定唯一形态。
-- **影响**：分档匹配与分档覆盖校验两项 pf 能力整体缺位；后续裁定后需一次新建 2 宿主类 + 4 支撑类型 + 全套用例，并更新 mvn 基线。
-- **严重度**：**P0**。阻塞编码——核心输入缺失且无第三方真源，不能在不臆造签名的前提下产出。
-- **实现期处置**：整类缓交付，简报 §四登记补参建议；本台账 `N-149` 再做缓建汇总，待 DD v2.0 裁定后一次补交付。
+- **位置**：`DD-PRC-01-PRC-价格管理系统-v1.9.md`（v2.0）§3.2 L1188~L1190（PF-30 `matchDimension(input, d)` / PF-31 `matchAll(TierInput, dims)` / PF-33 ENUM 分支 `declaredEnums(d)`）；`tmp_rsk\pf_b6_report.md` §四
+- **现象**：PF-30/31 判定式必须有候选档位集（产出 `tierSeq` 来自 `pr_tier_range`），但冻结签名无该参数；PF-33 ENUM 分支的 `declaredEnums(d)`（声明枚举集）同样无签名承载位。DD/SD 全文 grep 无传递路径。
+- **实测证据**：① 实测方法 = 冻结签名逐参比对 + DD/SD 全文检索传递路径（b6 批编码期）；实测结果 = 候选档位集与声明枚举集均无承载位、无传递路径；② 处置 = TierMatcher / TierCoverage 及其签名类型 TierInput / MatchResult / Gap / TierMatch **缓建**（避免死代码，沿 B8-06 先例），简报给出两条补参建议方案待 D2b 裁定，裁定后可一次补交付。
+- **影响**：分档匹配（TierMatcher）与分档覆盖校验（TierCoverage）两项 pf 能力整体缺位；补参裁定后需新建 2 类 + 4 类型 + 用例。
+- **严重度**：**P0**。阻塞编码——两类判定式核心输入缺失且无第三方真源，编码无法在不臆造签名的前提下产出；整类缓交付。
+- **实现期处置**：缓交付 + 简报 §四 登记补参建议（候选档位集 / 声明枚举集两方案）；待 DD v2.0 裁定（见 `N-149` 缓建汇总）。
 - **状态**：待处置
 
 ### N-115 PF-50 NEXT_PUBLISH 所需 LPR 发布日历不在签名承载位（原 pf_b7 编号 `G-PF-B7-01`）
 
-- **位置**：DD v2.0 §3.2 L1238（PF-50 `nextDate(String freq, String rule, LocalDate anchor, WorkCalendarRef cal)`）；L1597~L1607（`G3 readPublishCalendar`）；SD §5.8.1 L1994~L2010；`tmp_rsk\pf_b7_report.md` §四。
-- **现象**：`rule = NEXT_PUBLISH` 需要 LPR 发布日历，但 `WorkCalendarRef` 仅含 `businessDates`，发布日历由独立 Port 方法 `G3 readPublishCalendar` 提供。纯函数不能在内部调用 Port，故该分支在冻结签名下无输入可判。
-- **实测证据**：① 实测方法 = 将 NEXT_PUBLISH 输入集与 `WorkCalendarRef` 字段、Port 能力清单对照；实测结果 = 发布日历不在值对象内，只能经 Port 查询。② 实测方法 = 跑 b7 分支测试；实测结果 = NEXT_PUBLISH 以 UOE 封住并有测试锁定，其他规则不受影响。③ 实测方法 = 检索是否存在把发布日历并入 `businessDates` 的明文；实测结果 = 无，二者语义不同，不可混用。
-- **影响**：重价基准日推进的 NEXT_PUBLISH 路径不可用；若由编排层预取日历，则需改签名或新增上下文对象，调用点与测试返工。
-- **严重度**：**P1**。导致返工——分支已显式缓存且测试锁定，追认补参即签名级变更。
-- **实现期处置**：NEXT_PUBLISH 分支 UOE，javadoc 登记 `G-PF-B7-01`；待 DD 补参或裁定由编排层另算。
+- **位置**：`DD-PRC-01-PRC-价格管理系统-v1.9.md`（v2.0）§3.2 L1238（PF-50 `nextDate(String freq, String rule, LocalDate anchor, WorkCalendarRef cal)`）；L1597~L1607（发布日历独立 Port 方法 `G3 readPublishCalendar`）；SD §5.8.1 L1994~L2010；`tmp_rsk\pf_b7_report.md` §四
+- **现象**：`rule = NEXT_PUBLISH` 分支所需 LPR 发布日历不在冻结签名承载位——`WorkCalendarRef` 仅含 `businessDates`，发布日历为独立 Port 方法（`G3 readPublishCalendar`，DD L1597~L1607），纯函数无法触达。
+- **实测证据**：① 实测方法 = 冻结签名逐参比对 + Port 层能力对照（b7 批编码期）；实测结果 = 发布日历需 Port 层查询，签名无该输入；② 处置 = 该分支抛 `UnsupportedOperationException`，测试锁行为。
+- **影响**：重价基准日推进的 NEXT_PUBLISH 路径不可用；补参或改签名后返工。
+- **严重度**：**P1**。导致返工——分支已缓存且测试锁定，追认补参即签名级变更。
+- **实现期处置**：NEXT_PUBLISH 分支 UOE 缓存（javadoc 登记 `G-PF-B7-01`）；待 DD 补参/裁值。
 - **状态**：待处置
 
 ### N-116 PF-50 FIXED_DATE 无逐 freq 固定日映射表（原 pf_b7 编号 `G-PF-B7-02`）
 
-- **位置**：DD §3.2 L1238；SD L2000（固定日闭集）；`tmp_rsk\pf_b7_report.md` §四。
-- **现象**：`FIXED_DATE` 规则引用 `declaredFixedDate(freq)`，但 DD 未给出每个 freq 对应固定日的映射表。SD L2000 仅给固定日闭集 `{01-01, 04-01, 07-01, 10-01}`，并未逐 freq 指明唯一日期。
-- **实测证据**：① 实测方法 = SD/DD 全文检索逐 freq 固定日声明；实测结果 = 无映射表。② 实测方法 = 对闭集与 `advance(freq)` 语义做交叉印证；实测结果 = 可按「anchor 前（含）最近固定日」作当期周期锚定，再按 freq 推进，15 用例可稳定落地。③ 实测方法 = 检查是否可推成「下一期首个固定日」；实测结果 = 亦有语义可能，故当期锚定必须登记为推定而非 DD 明文。
-- **影响**：若 DD 追认改采下一期锚定，FIXED_DATE 分支中锚定相关用例需返工；但闭集本身有 SD 明文，返工面收敛。
-- **严重度**：**P2**。仅文档偏差——闭集与推进规则有交叉印证，DD 补一行「当期锚定」即可。
-- **实现期处置**：按 SD L2000 闭集 + 当期锚定 + `advance(freq)` 落地；javadoc 登记 `G-PF-B7-02`。
+- **位置**：DD §3.2 L1238；SD L2000（固定日闭集）；`tmp_rsk\pf_b7_report.md` §四
+- **现象**：`FIXED_DATE` 规则的 `declaredFixedDate(freq)` 无逐 freq 映射表，DD 未给出每个 freq 对应的固定日。
+- **实测证据**：① 实测方法 = SD/DD 全文检索逐 freq 固定日声明；实测结果 = 仅 SD L2000 给出固定日闭集 {01-01, 04-01, 07-01, 10-01}，无逐 freq 映射；② 处置 = 按 SD L2000 闭集 + 当期周期锚定（anchor 前（含）最近固定日）+ `advance(freq)` 落地，推定显式登记。
+- **影响**：锚定规则（当期 vs 下一期）若追认改判，FIXED_DATE 分支 15 用例中锚定相关用例返工。
+- **严重度**：**P2**。仅文档偏差——闭集有 SD 明文、锚定有交叉印证，追认只需 DD 补一行声明。
+- **实现期处置**：按 SD L2000 闭集 + 当期锚定落地；javadoc 登记 `G-PF-B7-02`。**待 DD v2.0 追认**。
 - **状态**：待处置
 
 ### N-117 PF-50 freq 非 4 值闭集 DD 无语义（原 pf_b7 编号 `G-PF-B7-03`）
 
-- **位置**：DD §3.2 L1238；`tmp_rsk\pf_b7_report.md` §四。
-- **现象**：`freq` 合法闭集为 MONTHLY / QUARTERLY / SEMI_ANNUAL / ANNUAL，但闭集之外取值应静默忽略、按默认频率还是报错，DD 未定义。
-- **实测证据**：① 实测方法 = DD 全文检索 freq 值集与异常语义；实测结果 = 仅见 4 值闭集，闭集外无行为定义。② 实测方法 = 对照 PF-41/43 等同类非法枚举处置；实测结果 = 采用 `IllegalArgumentException` 与既有 fail-fast 口径一致。③ 实测方法 = 检查测试；实测结果 = 非法 freq 抛 IAE 已锁定，未自造第五种频率。
-- **影响**：若 DD 未来扩充频率或改为默认回退，需新增分支并调整异常用例；现不阻塞主流程。
-- **严重度**：**P2**。仅文档偏差——4 值闭集交叉印证充分，补声明即可。
-- **实现期处置**：非法 freq → IAE；javadoc 登记 `G-PF-B7-03`。
+- **位置**：DD §3.2 L1238；`tmp_rsk\pf_b7_report.md` §四
+- **现象**：`freq` 的合法闭集（MONTHLY / QUARTERLY / SEMI_ANNUAL / ANNUAL）之外取值的语义 DD 未定义。
+- **实测证据**：实测方法 = DD 全文检索 freq 值集声明；实测结果 = 4 值闭集外的行为无定义。处置 = `IllegalArgumentException`（沿 PF-41/43 先例口径）。
+- **影响**：闭集若追认扩充，需增分支。
+- **严重度**：**P2**。仅文档偏差——4 值闭集交叉印证充分（SD 同域一致），追认只需 DD 补声明。
+- **实现期处置**：非法 freq → IAE；javadoc 登记 `G-PF-B7-03`。**待 DD v2.0 追认**。
 - **状态**：待处置
 
 ### N-118 PF-51 判据②③不可落地：`backfillFlag` 不在 CmpRuleVersion 8 组件、判据③为 DB 查询（原 pf_b7 编号 `G-PF-B7-04`）
 
-- **位置**：DD §3.2 L1239（PF-51 `assertNoRetroactive(CmpRuleVersion, LocalDate cutoff)`）；SD §5.8.3 L2030；`tmp_rsk\pf_b7_report.md` §四。
-- **现象**：判据②需要 `rule.backfillFlag`，但 `CmpRuleVersion` 冻结 8 组件无此字段；判据③ `existsTouchedContractBefore` 是 DB 存在性查询，若在纯函数内执行即违反 P-1 零 I/O。
-- **实测证据**：① 实测方法 = 将三判据输入集与 `CmpRuleVersion` 8 组件逐项对照；实测结果 = `backfillFlag` 缺位，判据③需要表查询结果而非现有组件。② 实测方法 = 跑 b7 PF-51 测试；实测结果 = 仅判据①（`effectiveFromDate > cutoff` → `RETROACTIVE_REPRICING_FORBIDDEN`）落地，共 9 用例；`effectiveFromDate == null` 时不自造违规。③ 实测方法 = 检索是否有 Port 预取布尔值后传入的冻结形态；实测结果 = 无。
-- **影响**：追溯重价守卫三判据仅 1/3 可判定，可能漏掉「允许回填但禁追溯」与「存在 cutoff 前受影响合同」两类风险；补字段 / 补查询结果参数即返工。
-- **严重度**：**P1**。导致返工——判据①已落地，判据②③补参涉及组件或签名变化。
-- **实现期处置**：判据②③不评估，javadoc 登记 `G-PF-B7-04`；待 DD 补字段并裁定 I/O 归属。
+- **位置**：DD §3.2 L1239（PF-51 `assertNoRetroactive(CmpRuleVersion, LocalDate cutoff)`）；SD §5.8.3 L2030（判据② `rule.backfillFlag`）；`tmp_rsk\pf_b7_report.md` §四
+- **现象**：判据②所需 `rule.backfillFlag` 不在 `CmpRuleVersion` 8 组件内；判据③ `existsTouchedContractBefore` 为 DB 查询，违反 P-1 零 I/O。
+- **实测证据**：① 实测方法 = CmpRuleVersion 8 组件清单对照判据输入集（b7 批编码期）；实测结果 = `backfillFlag` 缺位、判据③需查询；② 落地子集 = 判据①（`effectiveFromDate > cutoff` → RETROACTIVE_REPRICING_FORBIDDEN）已实现；`effectiveFromDate == null` 时判据①不触发（不自造违规）。
+- **影响**：追溯重价守卫三判据仅 1/3 可判定；补字段或改签名后返工。
+- **严重度**：**P1**。导致返工——判据①已落地并 9 用例锁定，判据②③补参即组件/签名变更。
+- **实现期处置**：判据②③不评估、javadoc 登记 `G-PF-B7-04` 缓存；待 DD 补字段/裁定 I-O 归属。
 - **状态**：待处置
 
 ### N-119 PF-52 BY_PRODUCT_SCOPE / MANUAL_LIST 所需清单不在冻结签名（原 pf_b7 编号 `G-PF-B7-05`）
 
-- **位置**：DD §3.2 L1240（PF-52 `decide(String rule, Contract contract, LocalDate cutoff)`）；M-08 ④ L3040；`tmp_rsk\pf_b7_report.md` §四。
-- **现象**：`BY_PRODUCT_SCOPE` 需要产品范围清单、`MANUAL_LIST` 需要手工名单，M-08 ④ 明文要求清单必填；但 PF-52 冻结签名只有 rule / contract / cutoff，没有清单参数。
-- **实测证据**：① 实测方法 = 冻结签名逐参对照 M-08 ④ 输入集；实测结果 = 清单无承载位。② 实测方法 = 检查 b7 实现；实测结果 = 按「清单缺失 → `GRANDFATHERING_RULE_MISSING`」语义以 `PrcException` 表达，带清单的实质判定缓存。③ 实测方法 = 检索 Contract 是否内嵌两类清单；实测结果 = 冻结组件无该字段，不可借道。
-- **影响**：两类规则的实质判定不可用，当前只能保证「清单缺失不误放行」；补参后 12 用例中的清单分支需返工。
+- **位置**：DD §3.2 L1240（PF-52 `decide(String rule, Contract contract, LocalDate cutoff)`）；M-08 ④ L3040（必填清单）；`tmp_rsk\pf_b7_report.md` §四
+- **现象**：`BY_PRODUCT_SCOPE` / `MANUAL_LIST` 规则所需的清单（产品范围/手工名单）不在冻结签名内，M-08 ④ 明文要求清单必填。
+- **实测证据**：实测方法 = 冻结签名逐参比对 M-08 ④ 输入集（b7 批编码期）；实测结果 = 清单无承载位。处置 = 按 M-08 ④「清单缺失 → GRANDFATHERING_RULE_MISSING」语义表达（PrcException），带清单判定缓存待 DD 补参。
+- **影响**：PF-52 两类规则的实质判定不可用；补参后 12 用例中的清单分支返工。
 - **严重度**：**P1**。导致返工——缺失语义已按 DD 明文落地，带清单判定补参即签名级变更。
-- **实现期处置**：清单缺失 → `GRANDFATHERING_RULE_MISSING`；javadoc 登记 `G-PF-B7-05`。
+- **实现期处置**：清单缺失 → `GRANDFATHERING_RULE_MISSING` 落地；javadoc 登记 `G-PF-B7-05`。**待 DD v2.0 追认**。
 - **状态**：待处置
 
 ### N-120 PF-54 单 tol 无法同时承载利率 1E-8 与金额 0.01 双容差（原 pf_b7 编号 `G-PF-B7-06`）
 
-- **位置**：DD §3.2 L1247（PF-54 `compareSixFields(PrcParam, ExecutedParam, BigDecimal tol)`）；SD L2140；DD L3612；`tmp_rsk\pf_b7_report.md` §四。
-- **现象**：冻结签名只有一个 `tol`，但六字段比对同时需要利率 / 费率容差 `1E-8` 与金额容差 `0.01`，两者量纲与数量级不同，不能用单一外部参数同时表达。
-- **实测证据**：① 实测方法 = 双容差来源对照签名；实测结果 = 单 tol 承载两套值不可能。② 实测方法 = 检查实现与常量；实测结果 = `tol` 定为金额容差（配置值），利率 / 费率容差以类常量 `RATE_TOLERANCE = 1E-8` 落地，并登记 `AMOUNT_TOLERANCE_DEFAULT = 0.01`。③ 实测方法 = 跑 Recon 比对用例；实测结果 = 21 用例全绿，但该分派属有依据推定，不是 DD 明文签名解释。
-- **影响**：若 DD 追认 tol 为利率容差，或要求两个显式容差参数，`compareSixFields` 签名与 21 用例需返工。
-- **严重度**：**P1**。导致返工——落地方案有据但属推定分派。
-- **实现期处置**：tol = 金额容差 + `RATE_TOLERANCE` 类常量；javadoc 登记 `G-PF-B7-06`。
+- **位置**：DD §3.2 L1247（PF-54 `compareSixFields(PrcParam, ExecutedParam, BigDecimal tol)`）；SD L2140（利率容差 1E-8）；DD L3612（`prc.recon.tolerance.amount` 0.01）；`tmp_rsk\pf_b7_report.md` §四
+- **现象**：冻结签名只有一个 `tol` 形参，无法同时承载利率/费率容差（1E-8）与金额容差（0.01）两套口径。
+- **实测证据**：实测方法 = 双容差来源对照签名（b7 批编码期）；实测结果 = 单 tol 承载两套值不可能。处置 = `tol` 形参定为金额容差（配置值），利率/费率容差 1E-8 以类常量 `RATE_TOLERANCE` 落地，`AMOUNT_TOLERANCE_DEFAULT = 0.01` 常量登记。
+- **影响**：若追认定 tol 为利率容差或要求双参，`compareSixFields` 签名 + 21 用例返工。
+- **严重度**：**P1**。导致返工——落地方案有据但属推定分派，追认改判即签名级变更。
+- **实现期处置**：tol = 金额容差 + `RATE_TOLERANCE` 类常量；javadoc 登记 `G-PF-B7-06`。**待 DD v2.0 追认**。
 - **状态**：待处置
 
 ### N-121 PF-54 Diff.type 字段级映射为推定（原 pf_b7 编号 `G-PF-B7-07`）
 
-- **位置**：DD §3.2 L1247；M-10 ⑤ L3129（7 码闭集）；`tmp_rsk\pf_b7_report.md` §四。
-- **现象**：`Diff.type` 的字段级映射——利率 / 费率→RATE_MISMATCH、金额→AMOUNT_MISMATCH、日期→EFFECTIVE_DATE_MISMATCH、版本→VALUE_MISMATCH——DD 未逐字段明文；7 码中的 NOT_DELIVERED / DELIVERED_NOT_ACKED / MISSING_IN_CORE 属整笔级，不可能由逐字段比对产生。
-- **实测证据**：① 实测方法 = 7 码逐码归因；实测结果 = 4 码可由字段比对推定产生，3 码属 service 编排层。② 实测方法 = 检查 `Diff` 构造守卫；实测结果 = 字段级 4 码闭集校验已落地，整笔级 3 码不在 PF-54 产出。③ 实测方法 = 检索 DD 是否给字段→码对照表；实测结果 = 无，故映射必须标推定。
-- **影响**：若 DD 改判字段映射（例如版本差异单列码），`Diff` 构造守卫与 Recon 21 用例需返工。
+- **位置**：DD §3.2 L1247；M-10 ⑤ L3129（7 码闭集）；`tmp_rsk\pf_b7_report.md` §四
+- **现象**：`Diff.type` 的字段级映射（利率/费率→RATE_MISMATCH、金额→AMOUNT_MISMATCH、日期→EFFECTIVE_DATE_MISMATCH、版本→VALUE_MISMATCH）DD 未明文，属推定；M-10 ⑤ 7 码中整笔级 3 类（NOT_DELIVERED / DELIVERED_NOT_ACKED / MISSING_IN_CORE）非逐字段比对可产生。
+- **实测证据**：实测方法 = 7 码闭集逐码归因（b7 批编码期）；实测结果 = 4 码可由字段比对推定产生、3 码属编排层。处置 = 4 码字段级映射落地（构造期守卫闭集校验），3 码归 service 编排层不产出。
+- **影响**：映射若追认改判，`Diff` 构造守卫与 Recon 21 用例返工。
 - **严重度**：**P1**。导致返工——映射为推定，追认改判即闭集守卫与用例变更。
-- **实现期处置**：4 码映射落地 + 3 码归编排层；javadoc 登记 `G-PF-B7-07`。
+- **实现期处置**：4 码映射落地 + 3 码归编排层；javadoc 登记 `G-PF-B7-07`。**待 DD v2.0 追认**。
 - **状态**：待处置
 
 ### N-122 PF-55 七类原因码中六类判定输入在 Candidate 承载位缺失（原 pf_b7 编号 `G-PF-B7-08`）
 
-- **位置**：DD §3.2 L1248（PF-55 `classifyComparable(Candidate)`）；SD §5.10.3；`tmp_rsk\pf_b7_report.md` §四。
-- **现象**：7 类原因码中，CORE_RECEIPT_MISSING / PRC_RESULT_NOT_EVALUATED / SEMANTIC_MISMATCH_DOMAIN / PRODUCT_RETIRED / SIDE_EVIDENCE_ABSENT / RULE_NOT_DEFINED 六类的判定输入在 `Candidate` 中缺失；`Candidate` 仅 3 分量 `bizRefNo` / `prc` / `core`。
-- **实测证据**：① 实测方法 = 7 码判定式所需输入对照 Candidate 3 分量；实测结果 = 仅 CORE_PARAM_ABSENT（按 core 6 内容全空推定）与可比分支可落地。② 实测方法 = 检查 Recon 常量与分支；实测结果 = 6 类常量以 `RC_*` 冻结，但不伪造判定式。③ 实测方法 = 检索是否能从 PrcParam / ExecutedParam 推断产品退役、回执缺失等；实测结果 = 均需要外部上下文，不可从两对象自证。
-- **影响**：对账分类 7 码仅 1 码实质可判定，其余 6 类待 DD 给输入与判定式；补齐后分支与测试扩展。
-- **严重度**：**P1**。导致返工——常量已冻结、分支缺判定式。
-- **实现期处置**：CORE_PARAM_ABSENT + 可比分支落地；javadoc 登记 `G-PF-B7-08`。
+- **位置**：DD §3.2 L1248（PF-55 `classifyComparable(Candidate)`）；SD §5.10.3（7 码闭集，表 T 逐字引用）；`tmp_rsk\pf_b7_report.md` §四
+- **现象**：7 类原因码中 6 类（CORE_RECEIPT_MISSING / PRC_RESULT_NOT_EVALUATED / SEMANTIC_MISMATCH_DOMAIN / PRODUCT_RETIRED / SIDE_EVIDENCE_ABSENT / RULE_NOT_DEFINED）的判定输入在 `Candidate` 承载位缺失（仅 3 分量 bizRefNo/prc/core）。
+- **实测证据**：实测方法 = 7 码判定式所需输入对照 Candidate 3 分量（b7 批编码期）；实测结果 = 仅 CORE_PARAM_ABSENT（判据推定：core 6 内容全空）+ 可比分支可落地；6 类判定式缺失。处置 = 仅落地 CORE_PARAM_ABSENT 与可比分支，6 类常量冻结于 Recon（`RC_*`），其余缓存待 DD 给判定式。
+- **影响**：对账分类 7 码仅 1 码实质可判定；补判定式后返工。
+- **严重度**：**P1**。导致返工——常量已冻结、分支缺判定式，追认补式即分支扩展。
+- **实现期处置**：CORE_PARAM_ABSENT + 可比分支落地；javadoc 登记 `G-PF-B7-08`。**待 DD v2.0 追认**。
 - **状态**：待处置
 
 ### N-123 PF-44 verify 混池上下文由调用方保证，未校验（原 pf_b7 编号 `G-PF-B7-09`）
 
-- **位置**：DD §3.2 L1222（PF-44 `verify(List<DiscQuotaLedger>)`）；`tmp_rsk\pf_b7_report.md` §四。
-- **现象**：PF-44 对同一列表做额度流水重放，但未校验不同池 ledger 混入；池上下文被定义为调用方保证。`ledgerSeq == null` 时无法排序，属装配缺陷。
-- **实测证据**：① 实测方法 = 冻结签名与 DD 语义对照；实测结果 = 方法无 poolCode 参数，虽然 ledger 可能带池标识，但 DD 未冻结混池校验语义，不能新增拒绝规则。② 实测方法 = 检查空序列处理；实测结果 = `ledgerSeq == null` 抛 IAE，与「无法排序属装配缺陷」一致。③ 实测方法 = 检索 DD 是否声明同池前置条件；实测结果 = 仅可由调用方保证口径落地，文档应补明示。
-- **影响**：调用方误传混池列表时结果不可预期；当前属文档声明缺口，代码无需改。
-- **严重度**：**P2**。仅文档偏差——按调用方保证实现并 javadoc 声明，DD 补一行即可。
-- **实现期处置**：混池责任 javadoc 声明 + `ledgerSeq` null → IAE；登记 `G-PF-B7-09`。
+- **位置**：DD §3.2 L1222（PF-44 `verify(List<DiscQuotaLedger>)`）；`tmp_rsk\pf_b7_report.md` §四
+- **现象**：PF-44 `verify` 未校验混池（不同池的 ledger 混入同列表），池上下文由调用方保证；`ledgerSeq` null → `IllegalArgumentException`（无法排序属装配缺陷）。
+- **实测证据**：实测方法 = 冻结签名与 DD 语义对照（b7 批编码期）；实测结果 = 混池校验无输入承载（池标识在 ledger 外的上下文）。
+- **影响**：调用方误用混池列表时结果不可预期；属文档声明缺口。
+- **严重度**：**P2**。仅文档偏差——按「调用方保证」口径实现并 javadoc 声明，追认只需 DD 补一行。
+- **实现期处置**：混池责任 javadoc 声明 + `ledgerSeq` null → IAE；登记 `G-PF-B7-09`。**待 DD v2.0 追认**。
 - **状态**：待处置
 
 ### N-124 PF-36 `layerValue` / `applyMode` 在 StackLayer 与 DDL 无承载位，applyLayer 整方法缓存（原 pf_b8 编号 `G-PF-B8-01`）
 
-- **位置**：DD §3.2 PF-36；`disc_stack_rule` DDL 6 列；`StackLayer` 纯枚举；`tmp_rsk\pf_b8_report.md` §5；值集冲突联动 `N-143`。
-- **现象**：PF-36 分层叠加需要 `layerValue`（本层取值）与 `applyMode`（叠加方式），但 `StackLayer` 是纯枚举，无值域；`disc_stack_rule` 6 列也无对应列。即使暂时绕过承载位，M-05 ② 与 PF-36 的 apply_mode 值集仍两套冲突，无法裁定计算语义。
-- **实测证据**：① 实测方法 = StackLayer 枚举分量与 DDL 6 列逐一对照 PF-36 输入；实测结果 = `layerValue` / `applyMode` 均无承载位。② 实测方法 = 检索 DD/SD 是否可由 ruleCode 或 tierSeq 反查值；实测结果 = 纯函数无 I/O，且无冻结传入路径。③ 实测方法 = 对照 `N-143` 两值集；实测结果 = SET/ADD_SPREAD/RATE_OFF/AMOUNT_OFF 与 ADD/MULTIPLY/OVERRIDE 无一一映射，不能推定。④ 实测方法 = 检查 b8 交付；实测结果 = `applyLayer` 整方法 UOE，并有 javadoc / 测试封住。
-- **影响**：折扣分层叠加核心计算不可实现，并连带 N-5 计算段缓存（`N-125`）。若后续补值对象分量、DDL 列或签名，需同步改 PF-36、N-5 与测试。
-- **严重度**：**P0**。阻塞编码——无输入且无唯一算法，不可在不臆造的前提下产出。
-- **实现期处置**：`applyLayer` 整方法 UOE；javadoc 登记 `G-PF-B8-01`；与 `N-143` 联动，待 DD 一并裁定后补落地。
+- **位置**：DD §3.2（PF-36 `applyLayer`）；`disc_stack_rule` DDL 6 列；StackLayer 纯枚举；`tmp_rsk\pf_b8_report.md` §5
+- **现象**：PF-36 需要 `layerValue`（层取值）与 `applyMode`（叠加方式）两输入，但 StackLayer 为纯枚举（无值域），`disc_stack_rule` DDL 6 列无对应列；M-05 ② apply_mode 值集两套冲突（见 `N-143`）未裁定前不可落地。
+- **实测证据**：实测方法 = StackLayer 枚举分量与 `disc_stack_rule` 6 列逐一对照 PF-36 判定输入（b8 批编码期）；实测结果 = `layerValue` / `applyMode` 均无承载位，且无第三方真源。
+- **影响**：折扣分层叠加核心计算不可实现；N-5 计算段连带受限（见 `N-125`）。
+- **严重度**：**P0**。阻塞编码——整方法缓存，无法在不臆造值集的前提下产出。
+- **实现期处置**：`applyLayer` 整方法 `UnsupportedOperationException` 缓存；javadoc 登记 `G-PF-B8-01`；与 `N-143` 值集冲突联动，待 DD 裁定后一并补落地。**待 DD v2.0 追认**。
 - **状态**：待处置
 
 ### N-125 N-5 叠加计算段依赖 PF-36 与 digest(trace)，前置守卫落地、计算段缓存（原 pf_b8 编号 `G-PF-B8-02`）
 
-- **位置**：DD §3.2 N-5（DiscountStacker）；`tmp_rsk\pf_b8_report.md` §5。
-- **现象**：N-5 计算段依赖 PF-36 `applyLayer` 的逐层产出，并需对 trace 计算 digest；PF-36 因 `N-124` 整方法缓存，导致 N-5 无合法中间结果可消费。
-- **实测证据**：① 实测方法 = 拆解 N-5 输入链与执行顺序；实测结果 = 入参非空、层序等前置守卫可独立落地，核心叠加段依赖 PF-36。② 实测方法 = 检索 digest(trace) 的输入装配；实测结果 = trace 必须来自真实叠加过程，不能凭空造固定串。③ 实测方法 = 检查交付；实测结果 = 前置守卫已实现，计算段 UOE，避免返回伪造 StackOutcome。
-- **影响**：叠加器仅守卫可用，核心叠加结果与 trace digest 缺位；PF-36 裁定后需补计算段与端到端用例。
-- **严重度**：**P1**。导致返工——缺口主因在 `N-124`，本条登记连带返工面。
-- **实现期处置**：前置守卫落地 + 计算段 UOE；javadoc 登记 `G-PF-B8-02`。
+- **位置**：DD §3.2 N-5（DiscountStacker）；`tmp_rsk\pf_b8_report.md` §5
+- **现象**：N-5 计算段依赖 PF-36 `applyLayer` 产出与 `digest(trace)` 输入，PF-36 缓存（`N-124`）导致 N-5 计算段连带不可落地。
+- **实测证据**：实测方法 = N-5 输入链逐项拆解（b8 批编码期）；实测结果 = 前置守卫（入参校验）可独立落地，计算段依赖 `N-124` 缓存项。
+- **影响**：叠加器仅守卫可用；核心叠加结果缺位。
+- **严重度**：**P1**。导致返工——守卫已落地，PF-36 裁定后补计算段。
+- **实现期处置**：前置守卫落地 + 计算段 UOE；javadoc 登记 `G-PF-B8-02`。**待 DD v2.0 追认**。
 - **状态**：待处置
 
 ### N-126 N-2 margin 公式存在加/乘两候选，按推定加法 scale6 落地（原 pf_b8 编号 `G-PF-B8-03`）
 
-- **位置**：DD §3.2 N-2（TierSpread.applyMargin）；FTP 加法链 + PF-39 明文加法；`tmp_rsk\pf_b8_report.md` §5；冲突面见 `N-148`。
-- **现象**：N-2 公式在 DD 中存在 `s1.add(targetMargin)`（加法）与乘法两种候选表述，未在 N-2 本段冻结唯一式。
-- **实测证据**：① 实测方法 = 穷举 DD 两处候选公式；实测结果 = 加法与乘法并存。② 实测方法 = 与 FTP 加法链、PF-39 明文加法交叉印证；实测结果 = 推定 `s1.add(targetMargin)`、scale6 与相邻规则一致。③ 实测方法 = 检查实现；实测结果 = 仅 `applyMargin` 单方法采用该推定，javadoc 标明若裁定乘法需改。
-- **影响**：若 DD 裁定乘法，利率 / 费率的数值结果将不同；返工面收敛 `applyMargin` 与其断言。
-- **严重度**：**P2**。公式口径推定——有交叉印证，非无依据阻塞。
-- **实现期处置**：按推定加法 scale6 落地 + javadoc 登记 `G-PF-B8-03`；冲突面登记 `N-148`。
+- **位置**：DD §3.2 N-2（TierSpread.applyMargin）；FTP 加法链 + PF-39 明文加法；`tmp_rsk\pf_b8_report.md` §5；冲突面见 `N-148`
+- **现象**：N-2 公式在 DD 中存在 `s1.add(targetMargin)`（加法）与乘法两种候选表述，未裁定唯一式。
+- **实测证据**：实测方法 = DD 两处候选公式与 FTP 加法链、PF-39 明文加法交叉印证（b8 批编码期）；实测结果 = 推定加法 scale6（`s1.add(targetMargin)`）与相邻规则口径一致。
+- **影响**：若 DD 裁定为乘法，`applyMargin` 单方法返工（见 `N-148`）。
+- **严重度**：**P2**。公式口径推定——有交叉印证，返工面收敛单方法。
+- **实现期处置**：按推定加法 scale6 落地 + javadoc 登记 `G-PF-B8-03`；冲突面登记 `N-148`。**待 DD v2.0 追认**。
 - **状态**：待处置
 
 ### N-127 N-3 加点值在 TierHit 无承载位且合并策略无伪码，整方法缓存（原 pf_b8 编号 `G-PF-B8-04`）
 
-- **位置**：DD §3.2 N-3；表 J TierHit（仅 dim/tierSeq 两分量）；`tmp_rsk\pf_b8_report.md` §5。
-- **现象**：N-3 跨档加点需要每档加点值，但 TierHit 仅 dim/tierSeq，不含加点值；多档命中后的合并策略亦无伪码。
-- **实测证据**：① 实测方法 = TierHit 分量对照 N-3 输入集；实测结果 = 加点值无承载。② 实测方法 = DD 合并策略全文检索；实测结果 = 无求和、取最大、优先级覆盖等唯一伪码。③ 实测方法 = 检查是否可由 tierSeq 在纯函数内推导加点；实测结果 = tierSeq 只是序号，不含数值，不能推导。
-- **影响**：跨档加点合并不可实现；需表 J 补分量或 DD 给传递路径与合并算法。
-- **严重度**：**P1**。导致返工——整方法 UOE，待裁定后补实现。
-- **实现期处置**：N-3 整方法 UOE；javadoc 登记 `G-PF-B8-04`。
+- **位置**：DD §3.2 N-3；表 J TierHit（仅 dim/tierSeq 两分量）；`tmp_rsk\pf_b8_report.md` §5
+- **现象**：N-3 需要加点值输入，但表 J TierHit 仅 dim/tierSeq 两分量，无加点值承载位；多档合并策略 DD 无伪码。
+- **实测证据**：实测方法 = TierHit 分量对照 N-3 输入集 + DD 合并策略全文检索（b8 批编码期）；实测结果 = 加点值无承载、合并策略无伪码。
+- **影响**：跨档加点合并不可实现。
+- **严重度**：**P1**。导致返工——表 J 需补分量或 DD 补传递路径。
+- **实现期处置**：N-3 整方法 UOE；javadoc 登记 `G-PF-B8-04`。**待 DD v2.0 追认**。
 - **状态**：待处置
 
 ### N-128 N-4 公式多候选未裁定，整方法缓存（仅 BENCHMARK_PLUS 开关归 N-1 编排）（原 pf_b8 编号 `G-PF-B8-05`）
 
-- **位置**：DD §3.2 N-4；`tmp_rsk\pf_b8_report.md` §5。
-- **现象**：N-4 基准加点公式存在多个候选口径，DD 未冻结唯一式；区别于 N-2，本条没有 FTP / PF-39 等相邻明文可交叉印证。
-- **实测证据**：① 实测方法 = DD 候选式穷举与相邻规则交叉检索；实测结果 = 多候选且无印证，推定依据不足。② 实测方法 = 检查可独立识别部分；实测结果 = BENCHMARK_PLUS 开关可在 N-1 编排侧识别，但不能据此反推完整公式。③ 实测方法 = 检查实现；实测结果 = N-4 整方法 UOE，不做推定落地。
-- **影响**：基准加点方式不可实现；仅开关识别可保留，主计算待 DD 冻结公式。
+- **位置**：DD §3.2 N-4；`tmp_rsk\pf_b8_report.md` §5
+- **现象**：N-4 公式存在多个候选口径，DD 未冻结唯一式；无可交叉印证的相邻明文（区别于 N-2 有 FTP/PF-39 印证）。
+- **实测证据**：实测方法 = DD 候选式穷举与相邻规则交叉检索（b8 批编码期）；实测结果 = 多候选且无印证，推定依据不足，不做推定落地。
+- **影响**：基准加点方式不可实现；仅 BENCHMARK_PLUS 开关在 N-1 编排侧可识别。
 - **严重度**：**P1**。导致返工——需 DD 冻结唯一公式后落地。
-- **实现期处置**：N-4 整方法 UOE；BENCHMARK_PLUS 开关识别归 N-1 编排；javadoc 登记 `G-PF-B8-05`。
+- **实现期处置**：N-4 整方法 UOE；BENCHMARK_PLUS 开关识别归 N-1 编排；javadoc 登记 `G-PF-B8-05`。**待 DD v2.0 追认**。
 - **状态**：待处置
 
 ### N-129 N-1 Pricer S1 成本四要素透传无承载位，Pricer 整类缓交付（原 pf_b8 编号 `G-PF-B8-06`）
 
-- **位置**：DD §3.2 N-1（Pricer 六步 S1）；`G-PF-52`「本表不发明」约束；`tmp_rsk\pf_b8_report.md` §5。
-- **现象**：Pricer S1 需要成本四要素透传输入，但冻结签名与值对象表无承载位；`G-PF-52` 明确禁止自行新增分量，无法构造合法 `PricingInput`，因此不是单方法缺实现，而是 Pricer 整类不可建。
-- **实测证据**：① 实测方法 = S1 输入集对照 PricingInput 候选承载；实测结果 = 四要素无承载位且禁止发明。② 实测方法 = 交付清单与 pf 53 类设计口径对账；实测结果 = 57 文件交付中唯一设计缺位为 Pricer 及其关联 `PricingInput` / `SixSteps`。③ 实测方法 = 检索是否可由 FTP / 额度等其他 pf 结果拼装；实测结果 = 四要素来源与装配时点未冻结，不能跨类猜测。
-- **影响**：定价主流程六步整体缺位；待补参裁定后需一次新建 Pricer / PricingInput / SixSteps 与六步用例。
+- **位置**：DD §3.2 N-1（Pricer 六步 S1）；`G-PF-52`「本表不发明」约束传导；`tmp_rsk\pf_b8_report.md` §5
+- **现象**：Pricer S1 需成本四要素透传输入，冻结签名与值对象表无承载位；`G-PF-52`「本表不发明」约束禁止自行新增分量，传导为 Pricer 整类不可建。
+- **实测证据**：实测方法 = S1 输入集对照 PricingInput 候选承载（b8 批编码期）；实测结果 = 四要素无承载位且禁止发明；PricingInput / SixSteps 一并缓建。
+- **影响**：定价主流程（六步）整体缺位；pf 包 53 类设计口径唯一缺位 = Pricer。
 - **严重度**：**P0**。阻塞编码——整类缓交付。
-- **实现期处置**：Pricer 及 PricingInput / SixSteps 缓建，登记 `G-PF-B8-06`；见 `N-149` 汇总。
+- **实现期处置**：Pricer 及 PricingInput / SixSteps 缓建，登记 `G-PF-B8-06`；见 `N-149` 缓建汇总。**待 DD v2.0 追认**。
 - **状态**：待处置
 
 ### N-130 PF-65 读取 pr_gov_param_version 在签名无承载位，空白键落地 + 非空白键缓存（原 pf_b8 编号 `G-PF-B8-08`）
 
-- **位置**：DD §3.2 PF-65（Param）；P-1 零 I/O；`tmp_rsk\pf_b8_report.md` §5。
-- **现象**：PF-65 需读取 `pr_gov_param_version` 表参数，但冻结签名无表数据输入；纯函数又不能自行查库。
-- **实测证据**：① 实测方法 = PF-65 签名与表读取需求对照；实测结果 = 非空白键读取无承载。② 实测方法 = 分支拆解；实测结果 = 空白键可直接走 `PARAM_TBD_BLOCKED`，非空白键无法判定版本参数是否存在 / 有效。③ 实测方法 = 检查实现；实测结果 = 空白键判定落地，非空白键 UOE，避免把所有参数都误放行。
-- **影响**：治理参数判定仅空白键分支可落地；需 DD 补参数透传或把表读取上移至 Port / service。
-- **严重度**：**P1**。导致返工——非空白键路径待签名或分层裁定。
-- **实现期处置**：空白键 `PARAM_TBD_BLOCKED` 落地 + 非空白键 UOE；javadoc 登记 `G-PF-B8-08`。
+- **位置**：DD §3.2 PF-65（Param）；P-1 零 I/O 约束；`tmp_rsk\pf_b8_report.md` §5
+- **现象**：PF-65 需读 `pr_gov_param_version` 表参数，但 P-1 零 I/O 约束下签名无表数据输入承载位。
+- **实测证据**：实测方法 = PF-65 签名与表读取需求对照（b8 批编码期）；实测结果 = 非空白键读取无承载；空白键可走 `PARAM_TBD_BLOCKED` 判定路径。
+- **影响**：治理参数判定仅空白键分支可落地。
+- **严重度**：**P1**。导致返工——DD 需补参数透传或 Port 层口径。
+- **实现期处置**：空白键 `PARAM_TBD_BLOCKED` 落地 + 非空白键 UOE；javadoc 登记 `G-PF-B8-08`。**待 DD v2.0 追认**。
 - **状态**：待处置
 
 ### N-131 PF-58 成功分支死结（Principal 无角色分量 + fieldScope 类型无桥接），失败判定落地、成功分支缓存（原 pf_b8 编号 `G-PF-B8-09`）
 
-- **位置**：DD §3.2 PF-58（Permission）；DataScope 强制 roleCode 非空；表 U Principal；`tmp_rsk\pf_b8_report.md` §5；联动 `N-137`。
-- **现象**：成功分支要构造 `DataScope`，但其强制 `roleCode` 非空，而表 U Principal 无角色分量；同时 `fieldScope` 的 Set→String 桥接未定义。两项叠加使成功结果不可合法构造。
-- **实测证据**：① 实测方法 = 成功分支构造链逐要素核对；实测结果 = 角色分量缺失 + 类型桥接缺失构成死结。② 实测方法 = 分层拆解；实测结果 = L1/L3/L4/L5 失败判定可独立落地，L2 外部依赖由 `N-137` 处理。③ 实测方法 = 检查是否可填空 roleCode；实测结果 = 违反 DataScope 非空约束，且会伪造权限上下文，禁止。
-- **影响**：权限纯函数只可实现失败侧；成功侧与 NO_PERM_ROLE 需 Port 层 `PermissionVerdict` 承载，分层契约必须补齐。
-- **严重度**：**P0**。阻塞编码——成功分支整段缓存，不能返回伪造 DataScope。
-- **实现期处置**：L1/L3/L4/L5 失败判定落地 + 成功分支 UOE；javadoc 登记 `G-PF-B8-09`。
+- **位置**：DD §3.2 PF-58（Permission）；DataScope 强制 roleCode 非空；表 U Principal；`tmp_rsk\pf_b8_report.md` §5
+- **现象**：DataScope 强制 `roleCode` 非空，但表 U Principal 无角色分量；`fieldScope` Set→String 无桥接定义，成功分支构造 DataScope 不可达成。
+- **实测证据**：实测方法 = 成功分支构造链逐要素核对（b8 批编码期）；实测结果 = 角色分量缺失 + 类型桥接缺失构成死结；L1/L3/L4/L5 失败判定可独立落地。
+- **影响**：权限判定只可实现失败侧；成功侧 NO_PERM_ROLE 由 Port 层 PermissionVerdict 承载（联动 `N-137`）。
+- **严重度**：**P0**。阻塞编码——成功分支整段缓存。
+- **实现期处置**：L1/L3/L4/L5 失败判定落地 + 成功分支 UOE；javadoc 登记 `G-PF-B8-09`。**待 DD v2.0 追认**。
 - **状态**：待处置
 
 ### N-132 PF-60 levels 语义未定义 + 客户号前缀未冻结，base64 阈值推定 ≥32（原 pf_b8 编号 `G-PF-B8-10`）
 
-- **位置**：DD §3.2 PF-60（PlaintextScan）；SD L2091；`tmp_rsk\pf_b8_report.md` §5。
-- **现象**：`levels` 判定语义 DD 未定义，SD L2091 同样未补；客户号前缀规则未冻结；base64 判定阈值只能推定。
-- **实测证据**：① 实测方法 = DD/SD 双文档检索 levels 与客户号规则；实测结果 = 两处均无定义。② 实测方法 = 对 base64 样本长度做误报 / 漏报权衡；实测结果 = 按 ≥32 推定并登记，非 DD 明文。③ 实测方法 = 检查实现；实测结果 = 可落地子集（含 base64 ≥32）实现，levels / 客户号前缀不伪造。
-- **影响**：明文扫描级别判定与客户号识别口径不完整；阈值或前缀改判将影响扫描结果与测试样本。
+- **位置**：DD §3.2 PF-60（PlaintextScan）；SD L2091 同缺口；`tmp_rsk\pf_b8_report.md` §5
+- **现象**：`levels` 判定语义 DD 未定义（SD L2091 同）；客户号前缀规则未冻结；base64 判定阈值推定 ≥32。
+- **实测证据**：实测方法 = DD/SD 双文档 levels 与客户号规则检索（b8 批编码期）；实测结果 = 两处均无定义；base64 阈值按 ≥32 推定并登记。
+- **影响**：明文扫描级别判定与客户号识别口径不完整。
 - **严重度**：**P1**。导致返工——语义裁定后需补判定式。
-- **实现期处置**：可落地子集实现；levels / 客户号前缀 javadoc 登记 `G-PF-B8-10`。
+- **实现期处置**：可落地子集（含 base64 ≥32 推定）落地；levels / 客户号前缀 javadoc 登记 `G-PF-B8-10`。**待 DD v2.0 追认**。
 - **状态**：待处置
 
 ### N-133 PF-70 DDL 列方无承载位（归构建期脚本），DTO 排除 static/synthetic 推定（原 pf_b8 编号 `G-PF-B8-11`）
 
-- **位置**：DD §3.2 PF-70（ContractConsistency）；`tmp_rsk\pf_b8_report.md` §5；形参命名见 `N-147`。
-- **现象**：PF-70 契约一致性需要 DTO 字段与 DDL 列两方输入，但运行期签名无 DDL 列方承载；DDL 只能由构建期脚本供给。DTO 反射字段是否排除 static/synthetic，DD 无明文。
-- **实测证据**：① 实测方法 = PF-70 两形参形态与 DDL 来源检索；实测结果 = DDL 列方只能构建期供给。② 实测方法 = Java 反射字段清单对照业务字段；实测结果 = 不排除 static/synthetic 会引入非契约字段，故按排除推定。③ 实测方法 = 检查实现；实测结果 = DTO 侧可落地子集实现，构建期脚本契约待 DD 补。
-- **影响**：契约校验需构建期脚本配合；排除规则若改判会影响一致性结果。
-- **严重度**：**P1**。导致返工——构建期契约与推定口径均需追认。
-- **实现期处置**：按 DTO 侧子集实现（排除 static/synthetic）；javadoc 登记 `G-PF-B8-11`。
+- **位置**：DD §3.2 PF-70（ContractConsistency）；`tmp_rsk\pf_b8_report.md` §5
+- **现象**：PF-70 契约一致性需 DDL 列方输入，运行期签名无承载（DDL 归构建期脚本供给）；DTO 字段采集排除 static/synthetic 为推定口径，DD 无明文。
+- **实测证据**：实测方法 = PF-70 两形参形态与 DDL 来源检索（b8 批编码期）；实测结果 = DDL 列方只能由构建期供给；static/synthetic 排除无 DD 明文。
+- **影响**：契约校验的 DDL 侧需构建期脚本配合；推定口径待追认。
+- **严重度**：**P1**。导致返工——构建期脚本契约需 DD 补充。
+- **实现期处置**：按 DTO 侧可落地子集实现（排除 static/synthetic 推定）；javadoc 登记 `G-PF-B8-11`；形参命名见 `N-147`。**待 DD v2.0 追认**。
 - **状态**：待处置
 
 ### N-134 Row 值对象无 DD 表定义，按 PF-59 返回类型对称反推（原 pf_b8 编号 `G-PF-B8-12`）
 
-- **位置**：DD §3.2 PF-59（L3Projection）；`model/ref` 包 Row；`tmp_rsk\pf_b8_report.md` §5。
-- **现象**：Row 在 DD 值对象表无定义，但 PF-59 返回类型需要它；只能按与 DataScope 配对的对称关系反推。
-- **实测证据**：① 实测方法 = DD 值对象表全量检索 Row；实测结果 = 无表定义。② 实测方法 = PF-59 返回签名与 DataScope 结构对照；实测结果 = 新建 Row 与返回类型自洽，且不额外发明业务字段。③ 实测方法 = 检查交付；实测结果 = Row 已按对称反推落地并 javadoc 标推定。
-- **影响**：若 DD 另定 Row 分量或命名，模型与投影用例返工。
+- **位置**：DD §3.2 PF-59（L3Projection）；`model/ref` 包 Row；`tmp_rsk\pf_b8_report.md` §5
+- **现象**：Row 在 DD 值对象表无定义；按 PF-59 返回类型对称反推（model/ref 与 DataScope 配对）落地。
+- **实测证据**：实测方法 = DD 值对象表全量检索 Row（b8 批编码期）；实测结果 = 无表定义；反推形态与 PF-59 签名自洽。
+- **影响**：Row 结构若 DD 另定则返工。
 - **严重度**：**P1**。导致返工——反推新建类型待追认。
-- **实现期处置**：按对称反推落地 Row（model/ref）；javadoc 登记 `G-PF-B8-12`。
+- **实现期处置**：按对称反推落地 Row（model/ref）；javadoc 登记 `G-PF-B8-12`。**待 DD v2.0 追认**。
 - **状态**：待处置
 
 ### N-135 StackOutcome 构造期校验规则未冻结，按 cur scale==6 / digest 64hex 落地（原 pf_b8 编号 `G-PF-B8-13`）
 
-- **位置**：DD 表 N StackOutcome；`tmp_rsk\pf_b8_report.md` §5。
-- **现象**：StackOutcome 构造期不变式未冻结；实现只采用能由全局口径印证的 `cur scale==6` 与 `digest 64hex` 两项。
-- **实测证据**：① 实测方法 = 表 N 分量与全局 scale/digest 口径对照；实测结果 = 两校验一致。② 实测方法 = 检索是否还有金额非负、trace 非空等强制约束；实测结果 = 无足够明文，不额外加守卫。③ 实测方法 = 检查构造器测试；实测结果 = 两项校验落地，其余不臆造。
-- **影响**：若 DD 补其他不变式，构造器与测试需扩展；现不影响语义主流程。
+- **位置**：DD 表 N StackOutcome；`tmp_rsk\pf_b8_report.md` §5
+- **现象**：StackOutcome 构造期校验（不变式）DD 未冻结；落地取 `cur scale==6` 与 `digest 64hex` 两校验。
+- **实测证据**：实测方法 = 表 N 分量与全局 scale/digest 口径对照（b8 批编码期）；实测结果 = 两校验与全局口径一致，构造期其余校验无依据。
+- **影响**：若 DD 补其他不变式，构造器返工。
 - **严重度**：**P2**。校验口径推定——有全局口径印证。
-- **实现期处置**：`cur scale==6` + `digest 64hex` 构造期校验落地；javadoc 登记 `G-PF-B8-13`。
+- **实现期处置**：`cur scale==6` + `digest 64hex` 构造期校验落地；javadoc 登记 `G-PF-B8-13`。**待 DD v2.0 追认**。
 - **状态**：待处置
 
 ### N-136 M-11 ④ 数据权限层序两处表述冲突，按 ORG→ROLE→PRODUCT→CUSTOMER→FIELD 落地（原 pf_b8 编号 `G-PF-B8-14`）
 
-- **位置**：DD M-11 ④ L3153~3161 vs §0.5.7 + 表 U + SD §5.12.1；`tmp_rsk\pf_b8_report.md` §5；冲突面见 `N-144`；IAM 不可达见 `N-137`。
-- **现象**：M-11 ④ 的一处层序表述，与 §0.5.7、表 U、SD §5.12.1 三方一致序冲突。
-- **实测证据**：① 实测方法 = 四处层序逐位比对；实测结果 = 三方一致为 ORG→ROLE→PRODUCT→CUSTOMER→FIELD。② 实测方法 = 检查实现与 javadoc；实测结果 = 采用三方一致序，M-11 ④ 孤例登记。③ 实测方法 = 对 ROLE 层可达性复核；实测结果 = ROLE/IAM 需外部调用，纯函数内不可达，按 `N-137` 分层。
-- **影响**：数据权限叠加顺序若采 M-11 ④ 另一表述，最终结果可能不同；需 DD 统一。
+- **位置**：DD M-11 ④ L3153~3161 vs §0.5.7 + 表 U + SD §5.12.1；`tmp_rsk\pf_b8_report.md` §5；冲突面见 `N-144`
+- **现象**：M-11 ④ L3153~3161 层序与 §0.5.7 + 表 U + SD §5.12.1 三方一致序冲突。
+- **实测证据**：实测方法 = 四处层序逐位比对（b8 批编码期）；实测结果 = 三方一致序 ORG→ROLE（IAM 不可达）→PRODUCT→CUSTOMER→FIELD，落地取该序；IAM 层不可达联动 `N-137`。
+- **影响**：数据权限叠加顺序若按 M-11 ④ 另一表述则结果不同。
 - **严重度**：**P1**。导致返工——层序裁定前按三方一致序。
-- **实现期处置**：按 ORG→ROLE→PRODUCT→CUSTOMER→FIELD 落地；javadoc 登记 `G-PF-B8-14`；冲突面登记 `N-144`。
+- **实现期处置**：按 ORG→ROLE→PRODUCT→CUSTOMER→FIELD 落地；javadoc 登记 `G-PF-B8-14`；冲突面登记 `N-144`。**待 DD v2.0 追认**。
 - **状态**：待处置
 
 ### N-137 L2 IAM evaluatePermission 外部依赖违反 P-1，纯函数不评估 L2、NO_PERM_ROLE 由 Port 层承载（原 pf_b8 编号 `G-PF-B8-15`）
 
-- **位置**：DD §3.2 PF-58 L2；SD L2324（evaluatePermission 3 参）；P-1 零 I/O；`tmp_rsk\pf_b8_report.md` §5；签名冲突见 `N-146`。
-- **现象**：L2 角色权限需调用 IAM `evaluatePermission` 外部服务，若在 PF-58 内实现即违反纯函数零 I/O。
-- **实测证据**：① 实测方法 = PF-58 各层依赖梳理；实测结果 = L2 为唯一外部服务依赖层。② 实测方法 = 对照 P-1 与 Port 分层；实测结果 = 纯函数不评估 L2，由 Port 层调用 IAM 并以 PermissionVerdict 承载结果。③ 实测方法 = 检查 NO_PERM_ROLE 归属；实测结果 = 不在纯函数内伪造该失败码，避免绕过真实 IAM 判定。
-- **影响**：角色权限判定需 Port 适配层；纯函数与 Port 的失败码分工需 DD 补定义。
-- **严重度**：**P1**。导致返工——涉及跨层契约，不是单方法补丁。
-- **实现期处置**：L2 不评估；NO_PERM_ROLE 由 Port 层 PermissionVerdict 承载；javadoc 登记 `G-PF-B8-15`。
+- **位置**：DD §3.2 PF-58 L2；SD L2324（evaluatePermission 3 参）；P-1 零 I/O 约束；`tmp_rsk\pf_b8_report.md` §5
+- **现象**：L2 层需调 IAM `evaluatePermission` 外部服务，违反 P-1 纯函数零 I/O 约束。
+- **实测证据**：实测方法 = PF-58 各层判定依赖梳理（b8 批编码期）；实测结果 = L2 为唯一外部依赖层；纯函数内不评估 L2。
+- **影响**：角色权限判定需 Port 层适配；纯函数侧 NO_PERM_ROLE 不由本类判定。
+- **严重度**：**P1**。导致返工——需 Port 层 PermissionVerdict 契约补定义。
+- **实现期处置**：L2 不评估；NO_PERM_ROLE 由 Port 层 PermissionVerdict 承载；javadoc 登记 `G-PF-B8-15`。**待 DD v2.0 追认**。
 - **状态**：待处置
 
 ### N-138 Code.*「含下级」匹配分隔符未冻结，按 startsWith 前缀匹配推定（原 pf_b8 编号 `G-PF-B8-16`）
 
-- **位置**：DD §3.2 Code.* 匹配；`tmp_rsk\pf_b8_report.md` §5。
-- **现象**：组织 / 产品 / 客户等 Code「含下级」时，编码分隔符是 `.`、`-`、其他分隔还是无分隔，DD 未冻结。
-- **实测证据**：① 实测方法 = DD/SD 编码规则检索；实测结果 = 无分隔符明文。② 实测方法 = 比较精确前缀与分隔符边界匹配两方案；实测结果 = 在缺编码层级规则时，`startsWith` 是唯一不额外发明分隔符的推定。③ 实测方法 = 检查实现；实测结果 = 按 startsWith 落地并登记可能扩大 / 缩小匹配范围的风险。
-- **影响**：含下级匹配范围可能因分隔符口径不同而偏差，例如 `A1` 是否属于 `A` 下级。
+- **位置**：DD §3.2（Code.* 匹配）；`tmp_rsk\pf_b8_report.md` §5
+- **现象**：Code.*「含下级」的编码分隔符（如 `.` / `-` / 无分隔）DD 未冻结。
+- **实测证据**：实测方法 = DD/SD 编码规则检索（b8 批编码期）；实测结果 = 无分隔符明文；推定 `startsWith` 前缀匹配并登记。
+- **影响**：含下级匹配范围可能因分隔符口径不同而偏差。
 - **严重度**：**P1**。导致返工——匹配规则需 DD 冻结。
-- **实现期处置**：按 `startsWith` 前缀匹配落地；javadoc 登记 `G-PF-B8-16`。
+- **实现期处置**：按 `startsWith` 前缀匹配落地；javadoc 登记 `G-PF-B8-16`。**待 DD v2.0 追认**。
 - **状态**：待处置
 
 ### N-139 coversCustomer（SD L2331 三参）分支序未冻结，推定任一覆盖即过 + 双 null fail-closed（原 pf_b8 编号 `G-PF-B8-17`）
 
-- **位置**：SD L2331 coversCustomer 三参形态；`tmp_rsk\pf_b8_report.md` §5。
-- **现象**：coversCustomer 同时给 tierCode / customerNo 等输入时，分支优先级与双 null 语义 DD/SD 未冻结。
-- **实测证据**：① 实测方法 = SD 三参形态与分支组合穷举；实测结果 = 可采用 tierCode 或 customerNo 任一覆盖即通过。② 实测方法 = 权限 fail-closed 原则对照；实测结果 = 双 null 无任何覆盖证据，应拒绝。③ 实测方法 = 检查实现；实测结果 = 任一覆盖即过 + 双 null fail-closed 落地，标推定。
-- **影响**：若 DD 要求 tierCode 优先或双 null 表示全量覆盖，边界结果会相反。
+- **位置**：SD L2331 coversCustomer 三参形态；`tmp_rsk\pf_b8_report.md` §5
+- **现象**：coversCustomer 的 tierCode / customerNo 分支判定顺序 DD/SD 未冻结。
+- **实测证据**：实测方法 = SD 三参形态与分支组合穷举（b8 批编码期）；实测结果 = 推定 tierCode 或 customerNo 任一覆盖即通过，双 null 走 fail-closed。
+- **影响**：覆盖判定边界（双 null）若口径不同结果相反。
 - **严重度**：**P1**。导致返工——分支序与 fail-closed 口径待追认。
-- **实现期处置**：任一覆盖即过 + 双 null fail-closed；javadoc 登记 `G-PF-B8-17`。
+- **实现期处置**：任一覆盖即过 + 双 null fail-closed 落地；javadoc 登记 `G-PF-B8-17`。**待 DD v2.0 追认**。
 - **状态**：待处置
 
 ### N-140 fieldsOf 无 DD 定义（G-PF-55 传导），allowedFields 退化交集由 PF-59 收口（原 pf_b8 编号 `G-PF-B8-18`）
 
-- **位置**：DD §3.2 fieldsOf；既有缺口 `G-PF-55`；`tmp_rsk\pf_b8_report.md` §5。
-- **现象**：fieldsOf 函数无 DD 定义，字段集来源无法判定；allowedFields 若伪造全集或按名称猜字段，均可能越权。
-- **实测证据**：① 实测方法 = DD/SD fieldsOf 定义检索；实测结果 = 无定义，属 `G-PF-55` 传导。② 实测方法 = 比较退化策略；实测结果 = 交集是唯一不扩张权限的保守口径，并由 PF-59 统一收口。③ 实测方法 = 检查实现；实测结果 = allowedFields 退化交集落地，未自造 fieldsOf 规则。
-- **影响**：字段级权限的字段集来源待 DD 补定义；补齐后需替换退化实现。
-- **严重度**：**P1**。导致返工——功能可按保守子集运行，但不是完整语义。
-- **实现期处置**：allowedFields 退化交集 + PF-59 收口；javadoc 登记 `G-PF-B8-18`。
+- **位置**：DD §3.2 fieldsOf；既有缺口 `G-PF-55`；`tmp_rsk\pf_b8_report.md` §5
+- **现象**：fieldsOf 函数无 DD 定义（既有缺口 `G-PF-55` 传导）；allowedFields 按退化交集实现，由 PF-59 统一收口。
+- **实测证据**：实测方法 = DD/SD fieldsOf 定义检索（b8 批编码期）；实测结果 = 无定义；退化交集为唯一不臆造口径。
+- **影响**：字段级权限的字段集来源待 DD 补定义。
+- **严重度**：**P1**。导致返工——fieldsOf 定义补齐后需替换退化实现。
+- **实现期处置**：allowedFields 退化交集落地 + PF-59 收口；javadoc 登记 `G-PF-B8-18`。**待 DD v2.0 追认**。
 - **状态**：待处置
 
 ### N-141 PF-59 白名单在签名内无承载位，按全集退化落地（原 pf_b8 编号 `G-PF-B8-19`，B8-07 空缺并入本条）
 
-- **位置**：DD §3.2 PF-59（L3Projection）；`tmp_rsk\pf_b8_report.md` §5；B8-07 空缺并入本条不占号。
-- **现象**：PF-59 投影需要白名单决定可输出字段，但冻结签名无白名单参数；不能从 fieldsOf 获得（见 `N-140`）。
-- **实测证据**：① 实测方法 = PF-59 冻结签名逐参对照白名单输入；实测结果 = 无承载位。② 实测方法 = 对 b8 简报编号核查；实测结果 = `B8-07` 为空缺，简报明确并入 `B8-19`，故本台账不另设 N 号。③ 实测方法 = 检查实现；实测结果 = 按全集退化（不裁剪）落地，javadoc 标明补参后接入白名单。
-- **影响**：L3 投影字段裁剪不可控；全集退化是可用性取向，需 DD 明确是否与最小权限原则冲突。
+- **位置**：DD §3.2 PF-59（L3Projection）；`tmp_rsk\pf_b8_report.md` §5；B8-07 空缺并入本条不占号
+- **现象**：PF-59 投影白名单在冻结签名内无承载位；B8-07 空缺项并入本条登记不占号。
+- **实测证据**：实测方法 = PF-59 冻结签名逐参对照白名单输入（b8 批编码期）；实测结果 = 白名单无承载位，按全集退化（不裁剪）落地。
+- **影响**：L3 投影字段裁剪不可控；补参后需接入白名单。
 - **严重度**：**P1**。导致返工——签名补参即变更。
-- **实现期处置**：全集退化落地；javadoc 登记 `G-PF-B8-19`；B8-07 不占号。
+- **实现期处置**：全集退化落地；javadoc 登记 `G-PF-B8-19`。**待 DD v2.0 追认**。
 - **状态**：待处置
 
 ### N-142 M-08 ④「ALL_EXISTING 保留旧价」与 §4.12/SD/表 Z 冲突，按 applicable=true 落地（原 pf_b7 §五①）
 
-- **位置**：DD M-08 ④ L3041 vs §4.12 L1146 + SD L2013 + 表 Z 注 935；`tmp_rsk\pf_b7_report.md` §五。
-- **现象**：M-08 ④ 要求 ALL_EXISTING 时「保留旧价」，与 §4.12、SD、表 Z 三处口径冲突。
-- **实测证据**：① 实测方法 = 四处规则逐句比对；实测结果 = 三方一致取 `applicable=true`，M-08 ④ 为孤例。② 实测方法 = 检查 b7 实现；实测结果 = 按 applicable=true 落地，javadoc 登记冲突。③ 实测方法 = 对「保留旧价」是否等价 applicable=false 做语义核查；实测结果 = 在该上下文中会导致另一分支结果，不可视为同义文案。
-- **影响**：全量已存在场景的价差处理两口径结果不同；若 M-08 ④ 胜诉，分支与测试需改。
+- **位置**：DD M-08 ④ L3041 vs §4.12 L1146 + SD L2013 + 表 Z 注 935；`tmp_rsk\pf_b7_report.md` §五
+- **现象**：M-08 ④ L3041 要求 ALL_EXISTING 时「保留旧价」，与 §4.12 L1146 / SD L2013 / 表 Z 注 935 三处表述冲突。
+- **实测证据**：实测方法 = 四处规则逐句比对（b7 批编码期）；实测结果 = 三方一致取 `applicable=true`，M-08 ④ 为孤例。
+- **影响**：全量已存在场景的价差处理两口径结果不同。
 - **严重度**：**P1**。导致返工——建议 DD 修订 M-08 ④ L3041。
-- **实现期处置**：按 `applicable=true` 落地；javadoc 登记 b7 §五① 冲突。
+- **实现期处置**：按 `applicable=true` 落地；javadoc 登记 b7 §五① 冲突；建议 DD 修订 M-08 ④。**待 DD v2.0 追认**。
 - **状态**：待处置
 
 ### N-143 M-05 ② apply_mode 值集两套（SET/ADD_SPREAD/RATE_OFF/AMOUNT_OFF vs PF-36 ADD/MULTIPLY/OVERRIDE）（原 pf_b8 §六①）
 
-- **位置**：DD M-05 ② L2897~2905 vs PF-36；`tmp_rsk\pf_b8_report.md` §6；联动 `N-124`。
-- **现象**：M-05 ② apply_mode 值集为 SET/ADD_SPREAD/RATE_OFF/AMOUNT_OFF，PF-36 为 ADD/MULTIPLY/OVERRIDE，两套未给映射。
-- **实测证据**：① 实测方法 = 两值集逐项对照；实测结果 = 数量、命名、语义均不同，无一一映射。② 实测方法 = 尝试建立候选映射；实测结果 = ADD_SPREAD 可近似 ADD，但 SET/OVERRIDE、RATE_OFF/AMOUNT_OFF 与 MULTIPLY 关系不唯一，不可整体推定。③ 实测方法 = 检查 PF-36 落地前置；实测结果 = 值集未裁定是 `N-124` 不解封的核心原因之一。
-- **影响**：叠加方式语义不唯一，PF-36 与 N-5 实现阻塞。
+- **位置**：DD M-05 ② L2897~2905 vs PF-36；`tmp_rsk\pf_b8_report.md` §6；联动 `N-124`
+- **现象**：M-05 ② L2897~2905 apply_mode 值集为 SET/ADD_SPREAD/RATE_OFF/AMOUNT_OFF，PF-36 为 ADD/MULTIPLY/OVERRIDE，两套未映射。
+- **实测证据**：实测方法 = 两值集逐项对照（b8 批编码期）；实测结果 = 无一一映射关系，未裁定前 PF-36 不落地（`N-124` 主因）。
+- **影响**：叠加方式语义不唯一，PF-36 实现阻塞。
 - **严重度**：**P1**。导致返工——值集映射裁定是 `N-124` 解封前置。
-- **实现期处置**：PF-36 不落地（见 `N-124`）；javadoc 登记 b8 §六①。
+- **实现期处置**：PF-36 不落地（见 `N-124`）；javadoc 登记 b8 §六①。**待 DD v2.0 追认**。
 - **状态**：待处置
 
 ### N-144 M-11 ④ 层序冲突（冲突面登记，同 N-136 缺口面）（原 pf_b8 §六②）
 
-- **位置**：DD M-11 ④ L3153~3161 vs §0.5.7 + 表 U + SD §5.12.1；`tmp_rsk\pf_b8_report.md` §6。
+- **位置**：DD M-11 ④ L3153~3161 vs §0.5.7 + 表 U + SD §5.12.1；`tmp_rsk\pf_b8_report.md` §6
 - **现象**：同 `N-136` 所述层序冲突，本条为 DD 内部冲突面登记（双登记不重复计数）。
-- **实测证据**：① 实测方法 = 与 `N-136` 同一次比对；实测结果 = 三方一致序 vs M-11 ④ 孤例。② 实测方法 = 对来源回溯核查；实测结果 = `N-136` 对应 b8 §5 编码缺口，`N-144` 对应 b8 §6 DD 内部冲突，保留两条可分别按来源检索。
-- **影响**：同 `N-136`；不新增独立返工面。
+- **实测证据**：实测方法 = 与 `N-136` 同一次比对（b8 批编码期）；实测结果 = 三方一致序 vs M-11 ④ 孤例。
+- **影响**：同 `N-136`。
 - **严重度**：**P1**。导致返工——DD 需统一 M-11 ④ 表述。
-- **实现期处置**：落地口径见 `N-136`；本条仅登记冲突面。
+- **实现期处置**：落地口径见 `N-136`；本条仅登记冲突面。**待 DD v2.0 追认**。
 - **状态**：待处置
 
 ### N-145 六类敏感模式 L274 Q11 简表与 L2651 §9.6 定稿不一致，取 L2651（含 _cipher/base64）（原 pf_b8 §六③）
 
-- **位置**：DD L274 Q11 简表 vs L2651 §9.6；`tmp_rsk\pf_b8_report.md` §6。
-- **现象**：六类敏感模式两处列举不一致：L274 Q11 简表缺 `_cipher` / `base64`，L2651 §9.6 定稿含这两类。
-- **实测证据**：① 实测方法 = 两处模式清单逐项比对；实测结果 = 取 L2651 §9.6 定稿口径。② 实测方法 = 检查 PF-60 实现；实测结果 = 按含 `_cipher` / `base64` 的定稿口径落地，未按简表缩小扫描范围。
-- **影响**：敏感模式识别范围以定稿为准，简表需同步，否则读者会误判覆盖范围。
+- **位置**：DD L274 Q11 简表 vs L2651 §9.6；`tmp_rsk\pf_b8_report.md` §6
+- **现象**：六类模式两处列举不一致：L274 Q11 简表缺 `_cipher`/`base64`，L2651 §9.6 为定稿含 `_cipher`/`base64`。
+- **实测证据**：实测方法 = 两处模式清单逐项比对（b8 批编码期）；实测结果 = 取 L2651 §9.6 定稿口径（含 `_cipher`/`base64`）。
+- **影响**：敏感模式识别范围以定稿为准，简表需 DD 同步。
 - **严重度**：**P2**。文档口径不一致——定稿明确，落地无推定。
-- **实现期处置**：按 L2651 §9.6 落地；建议 DD 同步 L274 简表。
+- **实现期处置**：按 L2651 §9.6 落地；建议 DD 同步 L274 简表。**待 DD v2.0 追认**。
 - **状态**：待处置
 
 ### N-146 DOC-48 SD evaluatePermission 2 参（L2313）vs 3 参（L2324），按 3 参落地（原 pf_b8 §六④）
 
-- **位置**：SD L2313（2 参）vs L2324（3 参）；`tmp_rsk\pf_b8_report.md` §6。
-- **现象**：SD 两处 `evaluatePermission` 签名参数个数不一致。
-- **实测证据**：① 实测方法 = SD 两处签名对照；实测结果 = 前段 2 参、后段详细签名 3 参。② 实测方法 = 检查 IAM 适配与 Principal javadoc；实测结果 = 按后段 3 参落地，并登记差异。
-- **影响**：IAM 适配层以 3 参为准；若按 2 参编写客户端将不匹配，需 SD 修订前段。
+- **位置**：SD L2313（2 参）vs L2324（3 参）；`tmp_rsk\pf_b8_report.md` §6
+- **现象**：SD 两处 `evaluatePermission` 签名参数个数不一致（2 参 vs 3 参）。
+- **实测证据**：实测方法 = SD 两处签名对照（b8 批编码期）；实测结果 = 按 3 参（L2324）落地，Principal javadoc 登记差异。
+- **影响**：IAM 适配层签名以 3 参为准；2 参表述待 SD 修订。
 - **严重度**：**P2**。文档口径不一致——以后段详细签名为准。
-- **实现期处置**：按 3 参落地；Principal javadoc 登记 b8 §六④。
+- **实现期处置**：按 3 参落地；Principal javadoc 登记 b8 §六④。**待 DD v2.0 追认**。
 - **状态**：待处置
 
 ### N-147 PF-70 两形参未命名，按 SD 成员访问形态落 dtoType/contractFields（原 pf_b8 §六⑤）
 
-- **位置**：DD §3.2 PF-70；SD 成员访问形态；`tmp_rsk\pf_b8_report.md` §6。
-- **现象**：PF-70 两形参 DD 未给名，影响可读性与调用文档一致性。
-- **实测证据**：① 实测方法 = DD 签名与 SD 成员访问表达式对照；实测结果 = 推定 `dtoType` / `contractFields` 与 SD 访问形态自洽。② 实测方法 = 检查实现；实测结果 = 两形参按该命名落地，未改变参数类型或顺序。
-- **影响**：若 DD 另定名称，需注释 / 文档级返工；语义不变。
+- **位置**：DD §3.2 PF-70；SD 成员访问形态；`tmp_rsk\pf_b8_report.md` §6
+- **现象**：PF-70 两形参 DD 未给名；按 SD 成员访问形态推定为 `dtoType` / `contractFields`。
+- **实测证据**：实测方法 = DD 签名与 SD 成员访问表达式对照（b8 批编码期）；实测结果 = `dtoType`/`contractFields` 命名与 SD 访问形态自洽。
+- **影响**：形参命名若 DD 另定则签名注释级返工。
 - **严重度**：**P2**。命名推定——不影响语义。
-- **实现期处置**：按 `dtoType` / `contractFields` 落地；javadoc 登记 b8 §六⑤。
+- **实现期处置**：按 `dtoType`/`contractFields` 落地；javadoc 登记 b8 §六⑤。**待 DD v2.0 追认**。
 - **状态**：待处置
 
 ### N-148 N-2 加法口径冲突面（同 N-126 缺口面），若为乘法仅改 applyMargin 单方法（原 pf_b8 §六⑥）
 
-- **位置**：DD §3.2 N-2 两处候选公式；`tmp_rsk\pf_b8_report.md` §6。
+- **位置**：DD §3.2 N-2 两处候选公式；`tmp_rsk\pf_b8_report.md` §6
 - **现象**：同 `N-126` 所述 N-2 公式两候选，本条为 DD 内部冲突面登记（双登记不重复计数）。
-- **实测证据**：① 实测方法 = 与 `N-126` 同一次交叉印证；实测结果 = 推定加法 scale6。② 实测方法 = 返工面定位；实测结果 = 若 DD 裁定乘法，仅 `applyMargin` 单方法及其测试断言需改，FTP / PF-39 其他链路不动。
+- **实测证据**：实测方法 = 与 `N-126` 同一次交叉印证（b8 批编码期）；实测结果 = 推定加法 scale6；若 DD 裁定乘法，仅 `applyMargin` 单方法返工。
 - **影响**：返工面收敛 `applyMargin` 单方法。
 - **严重度**：**P2**。公式口径推定——有交叉印证。
-- **实现期处置**：落地口径见 `N-126`；本条仅登记冲突面。
+- **实现期处置**：落地口径见 `N-126`；本条仅登记冲突面。**待 DD v2.0 追认**。
 - **状态**：待处置
 
 ### N-149 缓建 3 类汇总：TierMatcher / TierCoverage（见 N-114）+ Pricer（见 N-129），待 DD 补参裁定后一次补交付（原 pf 三批缓建登记）
 
-- **位置**：DD §3.2 PF-30/31/33（`N-114`）+ N-1（`N-129`）；`tmp_rsk\pf_b6_report.md` §四 / `tmp_rsk\pf_b8_report.md` §5。
-- **现象**：pf 三批共 3 个宿主类整类缓建：TierMatcher、TierCoverage（候选档位集 / 声明枚举集无承载）与 Pricer（S1 成本四要素无承载）；PricingInput / SixSteps 随 Pricer 缓建。
-- **实测证据**：① 实测方法 = pf 包交付清单与 53 类设计口径比对；实测结果 = 57 文件交付中唯一设计缺位为 Pricer 及其关联类型，加上 b6 的 TierMatcher / TierCoverage 两组，合计 3 个宿主类。② 实测方法 = 缓建原因归类；实测结果 = 均为签名承载位缺口，且 `G-PF-52` 禁止发明，不是开发遗漏。③ 实测方法 = 对 `N-114` / `N-129` 处置互查；实测结果 = 两条已分别给输入缺口，本条只做汇总，不重复展开算法。
-- **影响**：分档匹配、分档覆盖、定价主流程三项能力待 DD 补参后一次补交付；交付清单、测试基线与 DD 类位表需同时更新。
+- **位置**：DD §3.2 PF-30/31/33（`N-114`）+ N-1（`N-129`）；`tmp_rsk\pf_b6_report.md` §四 / `tmp_rsk\pf_b8_report.md` §5
+- **现象**：pf 三批共 3 类整类缓建：TierMatcher、TierCoverage（候选档位集/声明枚举集无承载）与 Pricer（S1 成本四要素无承载）；PricingInput / SixSteps 随 Pricer 缓建。
+- **实测证据**：实测方法 = pf 包交付清单与 53 类设计口径比对（三批验收期）；实测结果 = 57 文件交付中唯一设计缺位 = Pricer 及其关联类型；缓建原因均为签名承载位缺口且 `G-PF-52` 禁止发明。
+- **影响**：分档匹配、分档覆盖、定价主流程三项能力待 DD 补参后一次补交付。
 - **严重度**：**P0**。阻塞编码——整类缓交付汇总登记。
-- **实现期处置**：缓建 + 补参建议已登记（`N-114` / `N-129`）；DD v2.0 裁定后一次补交付并更新 mvn 基线。
+- **实现期处置**：缓建 + 补参建议已登记（`N-114` / `N-129`）；DD v2.0 裁定后一次补交付并更新 mvn 基线。**待 DD v2.0 追认**。
 - **状态**：待处置
-
----
-
-## 三、批次五严重度与返工面汇总
-
-| 严重度 | 本批条数 | 编号 | 处置原则 |
-|---|---:|---|---|
-| P0 | 5 | `N-114`、`N-124`、`N-129`、`N-131`、`N-149` | 不臆造签名 / 分量 / 公式；整类或成功分支缓存，待 DD 裁定 |
-| P1 | 24 | `N-113`、`N-115`、`N-118`~`N-122`、`N-125`、`N-127`~`N-128`、`N-130`、`N-132`~`N-134`、`N-136`~`N-144`（含双登记） | 可落地子集先落地并显式留痕；补参 / 改判后按返工面补齐 |
-| P2 | 8 | `N-116`、`N-117`、`N-123`、`N-126`、`N-135`、`N-145`~`N-148` | 有交叉印证或属文档偏差；DD 补声明 / 统一表述即可 |
-| **合计** | **37** | `N-113`~`N-149` | 与全台账 P0 9 / P1 52 / P2 42 对齐 |
-
-> 注：P1 编号区间按连续编号计数，`N-136`/`N-144` 与 `N-126`/`N-148` 的双登记仍各占一个台账编号；§5.4 对主题去重另行说明，不改变 R1 的 103 条物理条目口径。
 
 ---
 
